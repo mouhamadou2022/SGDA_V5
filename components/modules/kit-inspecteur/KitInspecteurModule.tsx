@@ -20,7 +20,6 @@ import { FormShell } from '@/components/ui/FormShell';
 import { confirmDialog } from '@/lib/confirmDialog';
 import MisesAJourReglementairesAdmin from './MisesAJourReglementairesAdmin';
 import TemporaliteReglementairePanel from './TemporaliteReglementairePanel';
-import AuditConformiteChecklistPanel from './AuditConformiteChecklistPanel';
 import { AccordionSection,
   AccordionGroup } from '@/components/ui/AccordionSection';
 import {
@@ -508,7 +507,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
   const [showDetails, setShowDetails] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [viewMode, setViewMode] = useState<'liste' | 'grille'>('liste');
-  const [sousTab, setSousTab] = useState<'documents' | 'templates' | 'mises_a_jour' | 'temporalite' | 'audit'>('documents');
+  const [sousTab, setSousTab] = useState<'documents' | 'templates' | 'mises_a_jour' | 'temporalite'>('documents');
 
   // Lien profond depuis la messagerie contextuelle (demande d'avis).
   useEffect(() => {
@@ -1758,17 +1757,6 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             <Clock className="w-4 h-4 inline mr-2" />
             Échéances
           </button>
-          <button
-            className={`tab px-4 py-2 font-medium transition-all ${
-              sousTab === 'audit'
-                ? 'active border-b-2 border-brand text-brand'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => setSousTab('audit')}
-          >
-            <Shield className="w-4 h-4 inline mr-2" />
-            Audit des checklists
-          </button>
         </div>
       </div>
 
@@ -1778,10 +1766,6 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
 
       {sousTab === 'temporalite' && (
         <TemporaliteReglementairePanel />
-      )}
-
-      {sousTab === 'audit' && (
-        <AuditConformiteChecklistPanel />
       )}
 
       {/* Contenu Documents */}
@@ -1831,6 +1815,16 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
       {/* Contenu Templates importés */}
       {sousTab === 'templates' && (
         <div className="space-y-6 animate-fade-up">
+          <div className="rounded-lg border border-brand/20 bg-brand-soft/30 px-3 py-2 text-[12px] text-foreground flex items-start gap-2">
+            <Shield className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+            <span>
+              La <strong>revue d’audit</strong> (références réglementaires, questions, critères SA/NS…)
+              se fait désormais directement dans le <strong>studio de chaque checklist</strong> (bouton
+              « Revue d’audit »). Les acceptations alimentent un brouillon unique, que vous publiez
+              manuellement quand il est prêt. Le planning, la surveillance et le portail n’utilisent
+              que les versions publiées.
+            </span>
+          </div>
           {/* Stats templates */}
           <div className="kpi-grid">
             <div className="kpi-card">
@@ -1975,6 +1969,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
               itemsCount: number
               archived: boolean
               version?: string
+              etat?: string
               updatedAt?: string
               updatedByName?: string
               versionsCount: number
@@ -2047,6 +2042,7 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                 itemsCount,
                 archived: !!archivedMasterChecklists[key],
                 version: latest?.version,
+                etat: latest?.etat,
                 updatedAt: latest?.updated_at,
                 updatedByName: (latest?.metadonnees as any)?.updated_by_name || '',
                 versionsCount: supa.length,
@@ -2105,6 +2101,11 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
                                 <span className="text-[11px] font-mono text-muted-foreground">{e.key}</span>
                                 <span className="text-xs text-muted-foreground">· {e.itemsCount} item{e.itemsCount > 1 ? 's' : ''}</span>
                                 {e.version && <span className="text-[11px] px-1.5 py-0.5 rounded bg-brand-soft/40 text-brand font-medium">v{e.version}</span>}
+                                {!isArchived && e.etat === 'brouillon' && (
+                                  <span className="badge warning text-[11px]" title="Brouillon d’audit — non utilisé par le planning, la surveillance ni le portail. Publiez-le depuis le studio.">
+                                    Brouillon
+                                  </span>
+                                )}
                                 {isArchived && <span className="badge neutral text-[11px]">Archivé</span>}
                                 {e.estSgs && <span className="badge outline text-[11px]">Checklist SGS dédiée</span>}
                                 {e.partage && (

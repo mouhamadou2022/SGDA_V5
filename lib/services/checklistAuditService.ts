@@ -14,6 +14,7 @@ import { supabase } from '@/lib/supabase'
 import {
   findChecklistTemplatesByTheme,
   importChecklistTemplate,
+  updateChecklistTemplate,
   listerDecisionsAuditChecklist,
   enregistrerPropositionsAuditChecklist,
   enregistrerDecisionAuditChecklist,
@@ -112,7 +113,10 @@ function rowDepuisProposition(
     type_constat: proposition.typeConstat,
     gravite: proposition.gravite,
     motif: proposition.motif,
-    source: proposition.source || {},
+    source: {
+      ...(proposition.source || {}),
+      ...(proposition.itemCible ? { itemCible: proposition.itemCible } : {}),
+    },
     origine: proposition.origine || 'regle',
     statut: 'a_examiner',
     date_reference: dateReference || null,
@@ -253,6 +257,8 @@ export interface ModificationValideeAudit {
   /** Valeur finale (acceptée telle quelle ou ajustée par l'inspecteur). */
   apresEffectif?: string
   statutDecision?: 'acceptee' | 'ajustee'
+  /** Motif saisi par l'inspecteur (optionnel, conservé dans la trace). */
+  motifDecision?: string
 }
 
 export interface ResultatApplicationAudit {
@@ -266,6 +272,8 @@ export interface ResultatApplicationAudit {
   ignorees?: ResultatApplicationPropositions['ignorees']
   template?: ChecklistTemplate | null
   mode?: ModePersistanceAudit
+  /** true si cette application a créé le brouillon (premier accept). */
+  brouillonCree?: boolean
 }
 
 async function marquerDecisionsAppliquees(
@@ -315,16 +323,20 @@ async function marquerDecisionsAppliquees(
 
 /**
  * Applique les propositions validées d'un template :
- *   - copie la hiérarchie du template actif en base ;
+ *   - un SEUL brouillon par template : créé au premier accept (l'ancienne
+ *     version publiée est archivée mais conservée dans l'historique), puis
+ *     alimenté par les décisions suivantes ;
  *   - applique uniquement les champs ciblés (échec propre si divergence) ;
- *   - crée une NOUVELLE VERSION en brouillon et archive l'ancienne ;
  *   - trace la décision et marque les propositions « appliquee ».
+ * La publication reste une action manuelle (publierTemplateSupabase).
  */
 export async function appliquerPropositionsAcceptees(params: {
   templateId: string
   modifications: ModificationValideeAudit[]
   dateReference: string
   mode?: ModePersistanceAudit
+  /** Hiérarchie en cours d'édition dans le studio (inclut les edits non encore enregistrés). */
+  hierarchieActuelle?: DomaineChecklist[]
 }): Promise<ResultatApplicationAudit> {
   const { templateId, modifications, dateReference } = params
   if (!modifications || modifications.length === 0) {
@@ -339,7 +351,8 @@ export async function appliquerPropositionsAcceptees(params: {
     if (versions.error) {
       return { ok: false, error: `Lecture du template impossible : ${versions.error}` }
     }
-    const active = (versions.data || []).find(t => t.actif)
+    const listeVersions = (versions.data || []) as ChecklistTemplate[]
+    const active = listeVersions.find(t => t.actif)
     if (!active) {
       return {
         ok: false,
@@ -347,19 +360,34 @@ export async function appliquerPropositionsAcceptees(params: {
       }
     }
 
+    const brouillonExistant = active.etat === 'brouillon' ? active : null
+    const source = brouillonExistant || active
+    const hierarchieSourceBase = Array.isArray(params.hierarchieActuelle)
+      ? params.hierarchieActuelle
+      : (Array.isArray(source.hierarchie) ? source.hierarchie : [])
+
     const resultatApplication = appliquerPropositionsChecklist(
-      Array.isArray(active.hierarchie) ? active.hierarchie : [],
-      modifications.map(mod => ({
-        propositionId: mod.proposition.id,
-        empreinte: mod.proposition.empreinte,
-        templateId: mod.proposition.templateId,
-        itemId: mod.proposition.itemId,
-        champ: mod.proposition.champ,
-        avant: mod.proposition.avant,
-        apres: mod.apresEffectif ?? mod.proposition.apres,
-        type: mod.proposition.type,
-        source: mod.proposition.source,
-      })),
+      hierarchieSourceBase,
+      modifications.map(mod => {
+        const apres = mod.apresEffectif ?? mod.proposition.apres
+        return {
+          propositionId: mod.proposition.id,
+          empreinte: mod.proposition.empreinte,
+          templateId: mod.proposition.templateId,
+          itemId: mod.proposition.itemId,
+          champ: mod.proposition.champ,
+          avant: mod.proposition.avant,
+          apres,
+          type: mod.proposition.type,
+          source: mod.proposition.source,
+          nouvelItem: mod.proposition.itemCible
+            ? { ...mod.proposition.itemCible, ...(mod.proposition.type === 'ajouter_item' ? { point_verification: apres } : {}) }
+            : undefined,
+          domaineCible: mod.proposition.domaine || mod.proposition.source?.domaine,
+          sousDomaineCible: mod.proposition.source?.sousDomaine,
+          itemAncreId: mod.proposition.source?.itemAncreId,
+        }
+      }),
     )
 
     if (resultatApplication.ignorees.length > 0) {
@@ -373,79 +401,119 @@ export async function appliquerPropositionsAcceptees(params: {
       return { ok: false, error: 'Aucune modification effective à appliquer.' }
     }
 
-    const versionPrecedente = active.version || ''
-    const nouvelleVersion = incrementerVersionTemplate(versionPrecedente)
     const maintenant = new Date().toISOString()
     const auteurId = await getAuthUid()
     const auteurNom = nomUtilisateurCourant()
-    const metaExistante = (active.metadonnees && typeof active.metadonnees === 'object')
-      ? { ...(active.metadonnees as Record<string, unknown>) }
+    const metaSource = (source.metadonnees && typeof source.metadonnees === 'object')
+      ? { ...(source.metadonnees as Record<string, unknown>) }
       : {}
+
+    // Version publiée dont dérive le brouillon (conservée à travers les accepts).
+    const traceExistante = (brouillonExistant && metaSource.audit_conformite && typeof metaSource.audit_conformite === 'object')
+      ? metaSource.audit_conformite as Record<string, unknown>
+      : null
+    const versionPrecedente = brouillonExistant
+      ? String(traceExistante?.version_precedente
+        ?? listeVersions.find(t => !t.actif && t.etat === 'archive')?.version
+        ?? '')
+      : (active.version || '')
+    const versionCible = brouillonExistant
+      ? (brouillonExistant.version || incrementerVersionTemplate(versionPrecedente))
+      : incrementerVersionTemplate(versionPrecedente)
+
+    const nouvellesPropositions = modifications.map(mod => ({
+      proposition_id: mod.proposition.id,
+      empreinte: mod.proposition.empreinte,
+      item_id: mod.proposition.itemId,
+      item_numero: mod.proposition.itemNumero,
+      champ: mod.proposition.champ,
+      type: mod.proposition.type,
+      gravite: mod.proposition.gravite,
+      statut_decision: mod.statutDecision || 'acceptee',
+      avant: mod.proposition.avant,
+      apres: mod.apresEffectif ?? mod.proposition.apres,
+      ...(mod.motifDecision ? { motif_decision: mod.motifDecision } : {}),
+      source: mod.proposition.source,
+      ...(mod.proposition.itemCible ? { item_cible: mod.proposition.itemCible } : {}),
+    }))
+    const historique = Array.isArray(traceExistante?.propositions)
+      ? (traceExistante!.propositions as Array<Record<string, unknown>>)
+      : []
+    const dejaTracees = new Set(historique.map(p => `${p.proposition_id}|${p.empreinte}`))
+    const propositionsTracees = [
+      ...historique,
+      ...nouvellesPropositions.filter(p => !dejaTracees.has(`${p.proposition_id}|${p.empreinte}`)),
+    ]
 
     const trace = {
       date_reference: dateReference,
       applique_le: maintenant,
       applique_par: auteurNom || null,
       version_precedente: versionPrecedente,
-      propositions: modifications.map(mod => ({
-        proposition_id: mod.proposition.id,
-        empreinte: mod.proposition.empreinte,
-        item_id: mod.proposition.itemId,
-        item_numero: mod.proposition.itemNumero,
-        champ: mod.proposition.champ,
-        type: mod.proposition.type,
-        gravite: mod.proposition.gravite,
-        statut_decision: mod.statutDecision || 'acceptee',
-        avant: mod.proposition.avant,
-        apres: mod.apresEffectif ?? mod.proposition.apres,
-        source: mod.proposition.source,
-      })),
+      propositions: propositionsTracees,
     }
     const metadonnees = {
-      ...metaExistante,
+      ...metaSource,
       ...(auteurNom ? { updated_by_name: auteurNom } : {}),
       audit_conformite: trace,
     }
 
-    const payloadBrut: Record<string, unknown> = {
-      type: active.type,
-      code: active.code,
-      nom: active.nom,
-      version: nouvelleVersion,
-      portee: Array.isArray(active.portee) ? active.portee : [],
-      type_entite_cible: active.type_entite_cible || 'tous',
-      sous_type_entite: active.sous_type_entite,
-      categorie: active.categorie,
-      regime: active.regime,
-      nature: active.nature || 'checklist',
-      etat: 'brouillon',
-      hierarchie: resultatApplication.hierarchie,
-      description: active.description,
-      source_fichier: active.source_fichier,
-      edition_date: active.edition_date,
-      metadonnees,
-      actif: true,
-      created_by: auteurId,
-      updated_by: auteurId,
-    }
-    for (const k of Object.keys(payloadBrut)) {
-      if (payloadBrut[k] === undefined) delete payloadBrut[k]
-    }
+    let templateResultat: ChecklistTemplate | null = null
+    if (brouillonExistant) {
+      // Alimente le brouillon existant : pas de nouvelle version, pas d'archivage.
+      const maj = await updateChecklistTemplate(
+        brouillonExistant.id,
+        {
+          hierarchie: resultatApplication.hierarchie,
+          metadonnees,
+          updated_by: auteurId,
+        } as unknown as Partial<ChecklistTemplate>,
+      )
+      if (maj.error) return { ok: false, error: maj.error }
+      if (!maj.data) return { ok: false, error: "Le brouillon n'a pas pu être mis à jour." }
+      templateResultat = maj.data
+    } else {
+      const payloadBrut: Record<string, unknown> = {
+        type: active.type,
+        code: active.code,
+        nom: active.nom,
+        version: versionCible,
+        portee: Array.isArray(active.portee) ? active.portee : [],
+        type_entite_cible: active.type_entite_cible || 'tous',
+        sous_type_entite: active.sous_type_entite,
+        categorie: active.categorie,
+        regime: active.regime,
+        nature: active.nature || 'checklist',
+        etat: 'brouillon',
+        hierarchie: resultatApplication.hierarchie,
+        description: active.description,
+        source_fichier: active.source_fichier,
+        edition_date: active.edition_date,
+        metadonnees,
+        actif: true,
+        created_by: auteurId,
+        updated_by: auteurId,
+      }
+      for (const k of Object.keys(payloadBrut)) {
+        if (payloadBrut[k] === undefined) delete payloadBrut[k]
+      }
 
-    const insertion = await importChecklistTemplate(
-      payloadBrut as unknown as Parameters<typeof importChecklistTemplate>[0],
-      { archivePrevious: true },
-    )
-    if (insertion.error) {
-      return { ok: false, error: insertion.error }
-    }
-    if (!insertion.data) {
-      return { ok: false, error: "La nouvelle version n'a pas pu être créée." }
+      const insertion = await importChecklistTemplate(
+        payloadBrut as unknown as Parameters<typeof importChecklistTemplate>[0],
+        { archivePrevious: true },
+      )
+      if (insertion.error) {
+        return { ok: false, error: insertion.error }
+      }
+      if (!insertion.data) {
+        return { ok: false, error: "La nouvelle version n'a pas pu être créée." }
+      }
+      templateResultat = insertion.data
     }
 
     const modeEffectif = await marquerDecisionsAppliquees(
       modifications,
-      nouvelleVersion,
+      versionCible,
       auteurNom,
       dateReference,
       params.mode || 'serveur',
@@ -454,12 +522,13 @@ export async function appliquerPropositionsAcceptees(params: {
     return {
       ok: true,
       templateId,
-      version: nouvelleVersion,
+      version: versionCible,
       versionPrecedente,
       hierarchy: resultatApplication.hierarchie,
       appliquees: resultatApplication.appliquees,
-      template: insertion.data,
+      template: templateResultat,
       mode: modeEffectif,
+      brouillonCree: !brouillonExistant,
     }
   } catch (e) {
     return { ok: false, error: (e as Error).message || 'Erreur lors de l’application' }

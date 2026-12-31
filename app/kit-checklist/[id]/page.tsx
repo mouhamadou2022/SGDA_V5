@@ -10,6 +10,8 @@ import { useAppStore } from '@/lib/store'
 import { confirmDialog } from '@/lib/confirmDialog'
 import { ChecklistTableEditor } from '@/components/checklist-editor/ChecklistTableEditor'
 import { ChatIALateral } from '@/components/checklist-editor/ChatIALateral'
+import RevueAuditInline from '@/components/checklist-editor/RevueAuditInline'
+import type { ResultatApplicationAudit } from '@/lib/services/checklistAuditService'
 import { fusionnerDomainesIA,
   domainesTouchesIA,
   domaineEstTouche } from '@/lib/checklistMerge'
@@ -135,6 +137,7 @@ export default function KitChecklistEditorPage() {
 
   const masterChecklists = useAppStore(s => s.masterChecklists)
   const setMasterChecklist = useAppStore(s => s.setMasterChecklist)
+  const setMasterChecklistPublie = useAppStore(s => s.setMasterChecklistPublie)
   const addNotification = useAppStore(s => s.addNotification)
 
   const [domaines, setDomaines] = useState<any[]>([])
@@ -150,6 +153,21 @@ export default function KitChecklistEditorPage() {
   const [directivesProgress, setDirectivesProgress] = useState({ done: 0, total: 0 })
   const [directivesComplete, setDirectivesComplete] = useState(false)
   const [sgsChatOpen, setSgsChatOpen] = useState(false)
+
+  // ── Revue d'audit inline + statut de version (publié / brouillon) ──
+  // La revue d'audit se fait SUR PLACE dans le studio. Toute acceptation
+  // alimente un brouillon unique ; la publication reste manuelle et
+  // conditionne l'utilisation par le planning / la surveillance / le portail.
+  const [vue, setVue] = useState<'edition' | 'audit'>('edition')
+  const [statutTemplate, setStatutTemplate] = useState<{
+    id: string
+    etat: string
+    version: string
+    updated_at: string
+    metadonnees: Record<string, unknown>
+  } | null>(null)
+  const [publicationEnCours, setPublicationEnCours] = useState(false)
+  const [erreurPublication, setErreurPublication] = useState<string | null>(null)
 
   // ── Historique Annuler / Rétablir (comme Ctrl+Z dans Word) ──
   const [canUndo, setCanUndo] = useState(false)
@@ -241,6 +259,85 @@ export default function KitChecklistEditorPage() {
   const domainesRef = useRef<any[]>(domaines)
   domainesRef.current = domaines
 
+  // Statut de la version active en base (brouillon d'audit vs publiée).
+  const chargerStatutTemplate = useCallback(async () => {
+    if (!templateInfo) return null
+    try {
+      const { findChecklistTemplatesByTheme } = await import('@/lib/datastore')
+      const res = await findChecklistTemplatesByTheme(templateInfo.type, templateInfo.code)
+      const versions = (res.data || []) as any[]
+      const actif = versions.find((t: any) => t.actif)
+      if (!actif) { setStatutTemplate(null); return null }
+      const statut = {
+        id: String(actif.id),
+        etat: String(actif.etat || 'brouillon'),
+        version: String(actif.version || ''),
+        updated_at: String(actif.updated_at || actif.created_at || ''),
+        metadonnees: (actif.metadonnees && typeof actif.metadonnees === 'object')
+          ? actif.metadonnees as Record<string, unknown>
+          : {},
+      }
+      setStatutTemplate(statut)
+      return statut
+    } catch { /* statut best-effort */ return null }
+  }, [templateInfo])
+
+  useEffect(() => { void chargerStatutTemplate() }, [chargerStatutTemplate])
+
+  const handlePublierVersion = useCallback(async () => {
+    if (!statutTemplate || publicationEnCours || !templateInfo) return
+    setErreurPublication(null)
+    setPublicationEnCours(true)
+    try {
+      const { saveTemplateToSupabase, publierTemplateSupabase, loadTemplatesFromSupabase } = await import('@/lib/services/checklistTemplateService')
+      const { findChecklistTemplatesByTheme } = await import('@/lib/datastore')
+      // 1) Flush du contenu en cours dans la version active (sans changer son état).
+      const contenu = domainesRef.current
+      const sauvegarde = await saveTemplateToSupabase(
+        id,
+        templateInfo.type as any,
+        templateInfo.code,
+        templateInfo.type + ' - ' + templateInfo.code,
+        '',
+        [...new Set(contenu.map((d: any) => d.nom))],
+        contenu,
+      )
+      if (!sauvegarde.ok) {
+        setErreurPublication(sauvegarde.error || 'Sauvegarde impossible')
+        return
+      }
+      // 2) Relecture de la ligne active : verrou optimiste frais malgré l'autosave.
+      const versions = await findChecklistTemplatesByTheme(templateInfo.type, templateInfo.code)
+      const actif = ((versions.data || []) as any[]).find((t: any) => t.actif)
+      if (!actif) {
+        setErreurPublication('Template actif introuvable en base.')
+        return
+      }
+      const res = await publierTemplateSupabase({
+        id: String(actif.id),
+        metadonnees: (actif.metadonnees && typeof actif.metadonnees === 'object')
+          ? actif.metadonnees as Record<string, unknown>
+          : {},
+        updated_at: String(actif.updated_at || ''),
+      })
+      if (!res.ok) {
+        setErreurPublication(res.error || 'Publication impossible')
+        return
+      }
+      await loadTemplatesFromSupabase().catch(() => {})
+      await chargerStatutTemplate()
+      addNotification({
+        user_id: '', type: 'success', title: 'Version publiée',
+        message: `La version ${statutTemplate.version || ''} est désormais utilisée par le planning, la surveillance et le portail.`,
+        canal: 'in_app',
+      })
+    } catch (e) {
+      setErreurPublication(e instanceof Error ? e.message : 'Publication impossible')
+    } finally {
+      setPublicationEnCours(false)
+    }
+  }, [statutTemplate, publicationEnCours, templateInfo, id, chargerStatutTemplate, addNotification])
+
   // Charger la checklist depuis le store (en dédupliquant les IDs d'items).
   // Ne recharger que si la source est DIFFÉRENTE de ce qu'on a déjà (l'autosave
   // écrit la même référence → on saute pour ne pas écraser les edits en cours).
@@ -274,12 +371,18 @@ export default function KitChecklistEditorPage() {
             '',
             [...new Set(domaines.map((d: any) => d.nom))],
             domaines,
-          )
+          ).then(() => chargerStatutTemplate()).then((statut) => {
+            // Une version publiée éditée au studio reste immédiatement à jour
+            // pour les consommateurs ; un brouillon n'y touche jamais.
+            if (statut && statut.etat !== 'brouillon') {
+              setMasterChecklistPublie(id, domainesRef.current as any)
+            }
+          }).catch(() => {})
         }).catch(() => {})
       }
     }, 2000)
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current) }
-  }, [domaines, id, templateInfo, setMasterChecklist])
+  }, [domaines, id, templateInfo, setMasterChecklist, setMasterChecklistPublie, chargerStatutTemplate])
 
   const isSgs = templateInfo?.type === 'SGS'
 
@@ -374,7 +477,11 @@ export default function KitChecklistEditorPage() {
           '',
           [...new Set(domaines.map((d: any) => d.nom))],
           domaines,
-        )
+        ).then(() => chargerStatutTemplate()).then((statut) => {
+          if (statut && statut.etat !== 'brouillon') {
+            setMasterChecklistPublie(id, domainesRef.current as any)
+          }
+        }).catch(() => {})
       }).catch(() => {})
     }
     setSaved(true)
@@ -384,16 +491,22 @@ export default function KitChecklistEditorPage() {
       user_id: '', type: 'success', title: 'Checklist sauvegardée',
       message: `${stats.total} point(s) de vérification sauvegardé(s)`, canal: 'in_app',
     })
-  }, [id, domaines, setMasterChecklist, addNotification, stats.total, templateInfo])
+  }, [id, domaines, setMasterChecklist, setMasterChecklistPublie, addNotification, stats.total, templateInfo, chargerStatutTemplate])
 
   const handleValidate = useCallback(() => {
     setMasterChecklist(id, domaines)
     setValidated(true)
+    const brouillon = statutTemplate?.etat === 'brouillon'
     addNotification({
-      user_id: '', type: 'success', title: 'Checklist validée',
-      message: 'La checklist est prête à être utilisée par le planning', canal: 'in_app',
+      user_id: '',
+      type: brouillon ? 'warning' : 'success',
+      title: brouillon ? 'Brouillon validé' : 'Checklist validée',
+      message: brouillon
+        ? 'Version brouillon : publiez-la pour la rendre disponible au planning, à la surveillance et au portail.'
+        : 'La checklist est prête à être utilisée par le planning',
+      canal: 'in_app',
     })
-  }, [id, domaines, setMasterChecklist, addNotification])
+  }, [id, domaines, setMasterChecklist, addNotification, statutTemplate?.etat])
 
   const handleRegenerate = useCallback(() => {
     void confirmDialog({
@@ -619,6 +732,16 @@ export default function KitChecklistEditorPage() {
 
   const exported = (n: number) => n > 0
 
+  // Après application d'une proposition d'audit : le brouillon (ou son
+  // alimentation) devient la hiérarchie en cours d'édition et le statut est
+  // rafraîchi (brouillon créé / toujours en brouillon).
+  const handleAuditApplied = useCallback(async (res: ResultatApplicationAudit) => {
+    if (res.hierarchy) setDomainesWithHistory(res.hierarchy as any)
+    await chargerStatutTemplate()
+  }, [setDomainesWithHistory, chargerStatutTemplate])
+
+  const estBrouillon = statutTemplate?.etat === 'brouillon'
+
   return (
     <div className="h-screen flex flex-col bg-gray-50">
       {/* ── Top Bar ── */}
@@ -638,7 +761,14 @@ export default function KitChecklistEditorPage() {
             <Redo2 className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-sm font-semibold text-brand">{isSgs ? 'Template SGS — Évaluation PAOE' : 'Édition checklist maîtresse'}</h1>
+            <h1 className="text-sm font-semibold text-brand flex items-center gap-2">
+              {isSgs ? 'Template SGS — Évaluation PAOE' : (vue === 'audit' ? 'Revue d’audit de la checklist' : 'Édition checklist maîtresse')}
+              {!isSgs && statutTemplate && (
+                <span className={`badge text-[10px] ${estBrouillon ? 'warning' : 'success'}`}>
+                  {estBrouillon ? `Brouillon${statutTemplate.version ? ` v${statutTemplate.version}` : ''}` : `Publiée${statutTemplate.version ? ` v${statutTemplate.version}` : ''}`}
+                </span>
+              )}
+            </h1>
             <p className="text-[11px] text-brand">{id?.slice(0, 24)} — {stats.total} item{stats.total > 1 ? 's' : ''}</p>
           </div>
         </div>
@@ -664,6 +794,13 @@ export default function KitChecklistEditorPage() {
             {checkingRefs ? <span className="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin" /> : <Search className="w-3 h-3" />}
             Réfs
           </button>
+          {!isSgs && (
+            <button onClick={() => setVue(v => (v === 'audit' ? 'edition' : 'audit'))}
+              className={`btn btn-sm gap-1.5 ${vue === 'audit' ? 'btn-primary' : 'btn-secondary'}`}
+              title="Revoir sur place les propositions d'audit de conformité (références, questions, critères…)">
+              <Shield className="w-3 h-3" /> {vue === 'audit' ? 'Retour à l’édition' : 'Revue d’audit'}
+            </button>
+          )}
           {!isSgs && (
             <button onClick={generateDirectives} disabled={generatingDirectives || pendingDirectivesCount === 0}
               className="btn btn-sm btn-secondary gap-1.5 disabled:opacity-50"
@@ -743,9 +880,49 @@ export default function KitChecklistEditorPage() {
       ) : (
         /* Mode standard : Chat Gauche + Tableau Droite */
         <div className="flex-1 flex overflow-hidden">
-          <ChatIALateral checklistJson={domaines as any} onChecklistUpdate={handleChatUpdate} />
+          {vue === 'edition' && (
+            <ChatIALateral checklistJson={domaines as any} onChecklistUpdate={handleChatUpdate} />
+          )}
 
           <div className="flex-1 overflow-y-auto p-4">
+            {estBrouillon && (
+              <div className="mb-4 px-4 py-3 rounded-lg bg-warning-soft border border-warning/30 flex flex-wrap items-center gap-3">
+                <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
+                <div className="flex-1 min-w-[240px]">
+                  <p className="text-xs font-semibold text-foreground">
+                    Version brouillon{statutTemplate?.version ? ` v${statutTemplate.version}` : ''} — non publiée
+                  </p>
+                  <p className="text-[11px] text-foreground/80">
+                    Le planning, la surveillance et le portail continuent d’utiliser la dernière version publiée.
+                    Les décisions d’audit sont conservées dans ce brouillon jusqu’à votre publication manuelle.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handlePublierVersion()}
+                  disabled={publicationEnCours}
+                  className="btn btn-sm btn-primary gap-1.5 disabled:opacity-50"
+                  title="Publier cette version pour le planning, la surveillance et le portail"
+                >
+                  {publicationEnCours
+                    ? <span className="w-3 h-3 border-2 border-white/60 border-t-white rounded-full animate-spin" />
+                    : <CheckCircle2 className="w-3 h-3" />}
+                  Publier cette version
+                </button>
+                {erreurPublication && (
+                  <p className="w-full text-[11px] text-danger">{erreurPublication}</p>
+                )}
+              </div>
+            )}
+
+            {vue === 'audit' ? (
+              <RevueAuditInline
+                templateId={id}
+                domaines={domaines}
+                onApplied={handleAuditApplied}
+              />
+            ) : (
+            <>
             {!isSgs && (generatingDirectives || pendingDirectivesCount > 0 || directivesComplete) && (
               <div className={`mb-4 px-4 py-2.5 rounded-lg flex items-center gap-3 ${pendingDirectivesCount > 0 ? 'bg-brand-soft border border-brand/20' : 'bg-success-soft border border-success/20'}`}>
                 {generatingDirectives ? (
@@ -782,7 +959,9 @@ export default function KitChecklistEditorPage() {
             {validated && (
               <div className="mb-4 px-4 py-2 bg-success-soft border border-success/20 rounded-lg flex items-center gap-2 text-sm text-success">
                 <CheckCircle2 className="w-4 h-4" />
-                Checklist validée — disponible pour le planning
+                {estBrouillon
+                  ? 'Checklist validée en brouillon — publiez-la pour la rendre disponible au planning'
+                  : 'Checklist validée — disponible pour le planning'}
               </div>
             )}
 
@@ -858,6 +1037,8 @@ export default function KitChecklistEditorPage() {
                 }])
               }}
             />
+            </>
+            )}
           </div>
         </div>
       )}

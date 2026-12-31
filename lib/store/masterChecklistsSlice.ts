@@ -40,9 +40,15 @@ export interface EntityContextChecklist {
 
 export interface MasterChecklistSlice {
   masterChecklists: Record<string, DomaineChecklist[]>
+  /** Versions publiées (ou dernière version publiée archivée) consommées par le planning, la surveillance et le portail. */
+  masterChecklistsPublies: Record<string, DomaineChecklist[]>
+  /** true dès qu'une synchronisation Supabase a rempli le pool publié (sinon repli sur masterChecklists). */
+  masterChecklistsPubliesCharge: boolean
   archivedMasterChecklists: Record<string, DomaineChecklist[]>
   templateVersions: Record<string, { version: string; date: string; domaines: DomaineChecklist[] }[]>
   setMasterChecklist: (id: string, checklist: DomaineChecklist[]) => void
+  setMasterChecklistPublie: (id: string, checklist: DomaineChecklist[]) => void
+  remplacerMasterChecklistsPublies: (checklists: Record<string, DomaineChecklist[]>) => void
   deleteMasterChecklist: (id: string) => void
   archiveMasterChecklist: (id: string) => void
   unarchiveMasterChecklist: (id: string) => void
@@ -72,6 +78,8 @@ export interface MasterChecklistSlice {
 
 export const createMasterChecklistsSlice: StateCreator<AppStore, [], [], MasterChecklistSlice> = (set, get) => ({
   masterChecklists: {},
+  masterChecklistsPublies: {},
+  masterChecklistsPubliesCharge: false,
   archivedMasterChecklists: {},
   templateVersions: {},
 
@@ -81,6 +89,22 @@ export const createMasterChecklistsSlice: StateCreator<AppStore, [], [], MasterC
       [id]: ensureUniqueHierarchyItemIds(checklist) ?? [],
     }
   })),
+
+  setMasterChecklistPublie: (id, checklist) => set((state) => ({
+    masterChecklistsPublies: {
+      ...state.masterChecklistsPublies,
+      [id]: ensureUniqueHierarchyItemIds(checklist) ?? [],
+    },
+    masterChecklistsPubliesCharge: true,
+  })),
+
+  remplacerMasterChecklistsPublies: (checklists) => set(() => {
+    const propres: Record<string, DomaineChecklist[]> = {}
+    for (const [id, hierarchie] of Object.entries(checklists || {})) {
+      propres[id] = ensureUniqueHierarchyItemIds(hierarchie) ?? []
+    }
+    return { masterChecklistsPublies: propres, masterChecklistsPubliesCharge: true }
+  }),
 
   deleteMasterChecklist: (id) => set((state) => {
     const { [id]: _, ...rest } = state.masterChecklists
@@ -119,7 +143,13 @@ export const createMasterChecklistsSlice: StateCreator<AppStore, [], [], MasterC
   }),
 
   findMasterChecklistForPortee: (portee, typeFilters, entityContext) => {
-    const mcs = get().masterChecklists
+    const etat = get()
+    const publies = etat.masterChecklistsPublies || {}
+    // Le planning, la surveillance et le portail ne consomment QUE des
+    // versions publiées (jamais un brouillon d'audit). Repli sur le cache
+    // local uniquement quand aucune synchro Supabase n'a encore eu lieu
+    // (tests, démarrage hors ligne).
+    const mcs = etat.masterChecklistsPubliesCharge ? publies : etat.masterChecklists
     if (!portee || portee.length === 0) return null
     const porteeSansSGS = portee.filter(p => p.toUpperCase() !== 'SGS')
     if (porteeSansSGS.length === 0) return null

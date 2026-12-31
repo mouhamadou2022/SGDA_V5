@@ -292,21 +292,46 @@ export async function loadTemplatesFromSupabase(): Promise<ChecklistTemplate[]> 
   try {
     const { listChecklistTemplates } = await import('@/lib/datastore')
     const store = useAppStore.getState()
-    const result = await listChecklistTemplates(true)
+    const result = await listChecklistTemplates(false)
     if (result.error) throw new Error(result.error)
-    const templates = result.data || []
+    const toutesVersions = result.data || []
+    const templates = toutesVersions.filter(t => t.actif)
 
-    // Remplir masterChecklists dans le store. Gardes :
-    // - hierarchie NULL/malformée ignorée (planterait le rendu) ;
-    // - seules les CHECKLISTS alimentent le pool de sélection des
-    //   surveillances (fiches/formulaires/guides restent visibles dans
-    //   l'onglet mais ne sont jamais choisis comme checklist).
+    const estChecklistValide = (t: ChecklistTemplate) =>
+      Array.isArray(t.hierarchie) && t.hierarchie.length > 0 && (!t.nature || t.nature === 'checklist')
+
+    // masterChecklists = templates ACTIFS (brouillons inclus) pour le Kit et le
+    // studio d'édition (galerie, édition en cours).
     for (const t of templates) {
       if (!Array.isArray(t.hierarchie)) continue
       if (t.nature && t.nature !== 'checklist') continue
       const storeId = `${t.type}_${t.code}`
       store.setMasterChecklist(storeId, t.hierarchie)
     }
+
+    // masterChecklistsPublies = pool consommé par planning / surveillance /
+    // portail : uniquement des versions publiées. Quand un brouillon d'audit
+    // est actif, on continue de servir la dernière version publiée archivée
+    // jusqu'à la publication manuelle du brouillon.
+    const parTheme = new Map<string, ChecklistTemplate[]>()
+    for (const t of toutesVersions) {
+      if (!estChecklistValide(t)) continue
+      const theme = `${t.type}_${t.code}`
+      const liste = parTheme.get(theme) || []
+      liste.push(t)
+      parTheme.set(theme, liste)
+    }
+    const publies: Record<string, DomaineChecklist[]> = {}
+    for (const [theme, versions] of parTheme) {
+      const publiees = versions
+        .filter(t => t.etat !== 'brouillon')
+        .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+      const choisie = publiees.find(t => t.actif) || publiees[0]
+      if (choisie?.hierarchie) publies[theme] = choisie.hierarchie
+    }
+    // Remplacement atomique du pool publié (jamais de brouillon servi au
+    // planning / à la surveillance / au portail).
+    store.remplacerMasterChecklistsPublies(publies)
 
     return templates
   } catch {

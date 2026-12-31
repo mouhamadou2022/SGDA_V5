@@ -169,6 +169,47 @@ describe('checklist partagée homologation / surveillance continue', () => {
   })
 })
 
+describe('séparation versions publiées / brouillons', () => {
+  test('le pool publié remplace masterChecklists pour la résolution', () => {
+    const s = makeStore()
+    s.getState().setMasterChecklist('IT_IT_TEST', [domaine('PHY', ['brouillon'])] as never)
+    s.getState().remplacerMasterChecklistsPublies({
+      IT_IT_TEST: [domaine('PHY', ['publie'])] as never,
+    })
+    const r = s.getState().resoudreChecklist(['PHY'], ['IT'])
+    const ids = (r?.checklist || []).flatMap(d => (d.items || []).map(i => i.id))
+    expect(ids).toEqual(['publie'])
+  })
+
+  test('un thème sans version publiée n’expose jamais son brouillon', () => {
+    const s = makeStore()
+    s.getState().setMasterChecklist('QSC_QSC_DRAFT', [domaine('PHY', ['brouillon'])] as never)
+    s.getState().setMasterChecklist('QSC_QSC_PUB', [domaine('PHY', ['publie'])] as never)
+    s.getState().remplacerMasterChecklistsPublies({
+      QSC_QSC_PUB: [domaine('PHY', ['publie'])] as never,
+    })
+    const r = s.getState().findMasterChecklistForPortee(['PHY'], ['QSC'])
+    expect(r?.id).toBe('QSC_QSC_PUB')
+    const ids = (r?.checklist || []).flatMap(d => (d.items || []).map(i => i.id))
+    expect(ids).toEqual(['publie'])
+  })
+
+  test('avant chargement Supabase (flag false), repli sur masterChecklists', () => {
+    const s = makeStore()
+    s.getState().setMasterChecklist('QSC_QSC_LOCAL', [domaine('PHY', ['local'])] as never)
+    expect(s.getState().masterChecklistsPubliesCharge).toBe(false)
+    const r = s.getState().resoudreChecklist(['PHY'], ['QSC'])
+    expect(r?.id).toBe('QSC_QSC_LOCAL')
+  })
+
+  test('setMasterChecklistPublie marque le pool publié comme chargé', () => {
+    const s = makeStore()
+    s.getState().setMasterChecklistPublie('IT_IT_PUB', [domaine('PHY', ['p1'])] as never)
+    expect(s.getState().masterChecklistsPubliesCharge).toBe(true)
+    expect(s.getState().masterChecklistsPublies.IT_IT_PUB).toBeDefined()
+  })
+})
+
 describe('normalisation des templates du Kit Inspecteur', () => {
   test('setMasterChecklist rend les ids d’items uniques sans en supprimer', () => {
     const s = makeStore()

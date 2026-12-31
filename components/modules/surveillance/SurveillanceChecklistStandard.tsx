@@ -237,7 +237,12 @@ export function SurveillanceChecklistStandard({
   const aerodromeId = aerodrome?.id || '';
   const profil = aerodromeId ? profilsRisque?.[aerodromeId] || null : null;
   const exemptionsActives = aerodromeId ? getExemptionsActives(aerodromeId) : [];
-  const masterChecklists = useAppStore(s => s.masterChecklists);
+  const masterChecklistsBruts = useAppStore(s => s.masterChecklists);
+  const masterChecklistsPublies = useAppStore(s => s.masterChecklistsPublies);
+  const masterChecklistsPubliesCharge = useAppStore(s => s.masterChecklistsPubliesCharge);
+  const masterChecklists = masterChecklistsPubliesCharge
+    ? masterChecklistsPublies
+    : masterChecklistsBruts;
   const sgsApplicable = isSGSApplicable(aerodrome);
   const seuilsSgs = useSeuilsSgs();
   const ciblageSgs = useMemo(

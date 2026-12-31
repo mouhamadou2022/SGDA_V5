@@ -6,9 +6,13 @@ import type { DomaineChecklist } from '../store/checklistSlice'
 import { viderCacheChunks } from '../ia/knowledge/chunking'
 import { viderCacheIndexTemporalChecklist } from '../checklistTemporalite'
 import {
+  DOMAINES_FAMILLE_IT,
+  DOMAINES_FAMILLE_SOP,
   POIDS_GRAVITE,
   appliquerPropositionsChecklist,
   auditerChecklists,
+  collecterItemsChecklist,
+  detecterSousDomaines,
   incrementerVersionTemplate,
   remplacerDispositionDansReference,
 } from '../auditChecklistConformite'
@@ -427,5 +431,113 @@ describe('audit de conformité des checklists', () => {
     expect(audit.propositions).toEqual([])
     expect(audit.constats).toEqual([])
     expect(audit.dateReference).toBe('2026-12-29')
+  })
+
+  test('détecte les sous-domaines structurels, les rattache et les exclut de l’audit', () => {
+    const hierarchie = templateAvec([
+      item('h1', 'IT1', '', { point_verification: 'Piste', directive_sa: '', directive_ns: '' }),
+      item('h2', 'IT1.1', '', { point_verification: 'Bande de piste', directive_sa: '', directive_ns: '' }),
+      item('i1', 'IT1.1.1', 'RAS 19 § 3.1.1'),
+      item('i2', 'IT1.2', 'RAS 19 § 3.1.2'),
+    ], 'PHY')
+
+    const headers = detecterSousDomaines(hierarchie)
+    // Deux niveaux acceptés : IT1 → IT1.1 → questions IT1.1.1 / IT1.2.
+    expect([...headers.values()].map(h => h.numero).sort()).toEqual(['IT1', 'IT1.1'])
+    expect(headers.get('h2')?.parentNumero).toBe('IT1')
+
+    const localises = collecterItemsChecklist(hierarchie)
+    const entete = localises.find(l => l.item.id === 'h1')
+    expect(entete?.estSousDomaine).toBe(true)
+    expect(localises.find(l => l.item.id === 'i1')?.sousDomaine).toBe('Bande de piste')
+    expect(localises.find(l => l.item.id === 'i2')?.sousDomaine).toBe('Piste')
+
+    const audit = auditerChecklists([], { IT_TEST: hierarchie }, { date_reference: '2026-12-29' })
+    // Les en-têtes ne comptent pas comme items et ne génèrent aucun constat.
+    expect(audit.totalItems).toBe(2)
+    expect(audit.constats.some(c => c.itemId === 'h1' || c.itemId === 'h2')).toBe(false)
+    expect(audit.propositions.some(p => p.itemId === 'h1' || p.itemId === 'h2')).toBe(false)
+    expect(audit.parTemplate.find(t => t.templateId === 'IT_TEST')?.nbItems).toBe(2)
+  })
+
+  test('n’identifie pas une question ordinaire comme sous-domaine', () => {
+    const hierarchie = templateAvec([
+      item('i1', 'IT1', 'RAS 19 § 3.1.1'),
+      item('i2', 'IT1.1', 'RAS 19 § 3.1.2'),
+    ], 'PHY')
+    const headers = detecterSousDomaines(hierarchie)
+    // L'item IT1 porte un énoncé long et interrogatif avec SA/NS : ce n'est pas un en-tête.
+    expect(headers.size).toBe(0)
+  })
+
+  test('périmètre IT / SOP : OPS et COP exclus de IT, SGS exclu de SOP', () => {
+    expect(DOMAINES_FAMILLE_IT).not.toContain('OPS')
+    expect(DOMAINES_FAMILLE_IT).not.toContain('COP')
+    expect(DOMAINES_FAMILLE_IT).not.toContain('SGS')
+    expect(DOMAINES_FAMILLE_SOP).toContain('OPS')
+    expect(DOMAINES_FAMILLE_SOP).toContain('COP')
+    expect(DOMAINES_FAMILLE_SOP).not.toContain('SGS')
+
+    const items = [item('i1', '1', 'RAS 19 § 3.1.1')]
+    const templates = {
+      IT_FULL: [
+        ...templateAvec(items, 'PHY'),
+        ...templateAvec([], 'OPS'),
+        ...templateAvec([], 'COP'),
+      ],
+      SOP_TEST: [
+        ...templateAvec([], 'PHY'),
+        ...templateAvec([], 'SGS'),
+      ],
+    }
+    const audit = auditerChecklists([], templates, { date_reference: '2026-12-29' })
+    const horsIt = audit.constats
+      .filter(c => c.templateId === 'IT_FULL' && c.type === 'perimetre_famille')
+      .map(c => c.source.domaine)
+      .sort()
+    expect(horsIt).toEqual(['COP', 'OPS'])
+    const horsSop = audit.constats.filter(c => c.templateId === 'SOP_TEST' && c.type === 'perimetre_famille')
+    expect(horsSop).toHaveLength(1)
+    expect(horsSop[0].source.domaine).toBe('SGS')
+  })
+
+  test('couverture des familles IT / SOP agrégée sur tous les templates', () => {
+    const items = [item('i1', '1', 'RAS 19 § 3.1.1')]
+    const auditPartiel = auditerChecklists([], {
+      IT_PARTIEL: templateAvec(items, 'PHY'),
+    }, { date_reference: '2026-12-29' })
+    const couvertureIt = auditPartiel.constats.find(
+      c => c.templateId === 'FAMILLE_IT' && c.type === 'couverture_famille',
+    )
+    expect(couvertureIt).toBeDefined()
+    // Tous les domaines techniques IT sauf PHY (déjà couvert) sont listés.
+    const manquantsIt = DOMAINES_FAMILLE_IT.filter(c => c !== 'PHY')
+    for (const code of manquantsIt) expect(couvertureIt!.detail).toContain(code)
+
+    // SOP complète : tous les domaines SOP présents → aucun constat de couverture SOP.
+    const domainesSop = DOMAINES_FAMILLE_SOP.map(code => ({
+      id: `dom-${code}`,
+      nom: code,
+      description: '',
+      items: code === 'PHY' ? items : [],
+      sousDomaines: [],
+      isExpanded: true,
+      progression: 0,
+      ordre: 0,
+    })) as unknown as DomaineChecklist[]
+    const auditComplet = auditerChecklists([], {
+      SOP_COMPLET: domainesSop,
+      IT_COMPLET: DOMAINES_FAMILLE_IT.map(code => ({
+        id: `dom-it-${code}`,
+        nom: code,
+        description: '',
+        items: code === 'PHY' ? items : [],
+        sousDomaines: [],
+        isExpanded: true,
+        progression: 0,
+        ordre: 0,
+      })) as unknown as DomaineChecklist[],
+    }, { date_reference: '2026-12-29' })
+    expect(auditComplet.constats.some(c => c.type === 'couverture_famille')).toBe(false)
   })
 })

@@ -297,7 +297,12 @@ export default function ChecklistPage() {
   const updateSurveillance = useAppStore(s => s.updateSurveillance)
   const profilsRisque = useAppStore(s => s.profilsRisque)
   const checklistItems = useAppStore(s => s.checklistItems)
-  const masterChecklists = useAppStore(s => s.masterChecklists)
+  const masterChecklistsBruts = useAppStore(s => s.masterChecklists)
+  const masterChecklistsPublies = useAppStore(s => s.masterChecklistsPublies)
+  const masterChecklistsPubliesCharge = useAppStore(s => s.masterChecklistsPubliesCharge)
+  const masterChecklists = masterChecklistsPubliesCharge
+    ? masterChecklistsPublies
+    : masterChecklistsBruts
   const plannings = useAppStore(s => s.plannings)
   const ensureSurveillanceDetails = useAppStore(s => s.ensureSurveillanceDetails)
 

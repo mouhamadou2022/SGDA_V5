@@ -32,6 +32,7 @@ jest.mock('@/lib/store', () => ({
 jest.mock('@/lib/datastore', () => ({
   findChecklistTemplatesByTheme: jest.fn(),
   importChecklistTemplate: jest.fn(),
+  updateChecklistTemplate: jest.fn(),
   listerDecisionsAuditChecklist: jest.fn(),
   enregistrerPropositionsAuditChecklist: jest.fn(),
   enregistrerDecisionAuditChecklist: jest.fn(),
@@ -40,6 +41,7 @@ jest.mock('@/lib/datastore', () => ({
 
 const mockFindTheme = datastore.findChecklistTemplatesByTheme as jest.Mock
 const mockImport = datastore.importChecklistTemplate as jest.Mock
+const mockUpdate = datastore.updateChecklistTemplate as jest.Mock
 const mockLister = datastore.listerDecisionsAuditChecklist as jest.Mock
 const mockUpsertProps = datastore.enregistrerPropositionsAuditChecklist as jest.Mock
 const mockUpsertDecision = datastore.enregistrerDecisionAuditChecklist as jest.Mock
@@ -318,5 +320,113 @@ describe('service d’audit des checklists', () => {
     expect(res.ok).toBe(true)
     expect(res.appliquees).toBe(1)
     expect(mockImport).toHaveBeenCalledTimes(1)
+  })
+
+  test('un seul brouillon par template : les accepts suivants alimentent le brouillon existant', async () => {
+    const hierarchy = hierarchieSource()
+    const brouillon = {
+      ...templateActif(hierarchy),
+      id: 'tpl-draft',
+      version: '1.1',
+      etat: 'brouillon' as const,
+      metadonnees: {
+        audit_conformite: {
+          date_reference: '2026-12-29',
+          version_precedente: '1.0',
+          propositions: [{
+            proposition_id: 'prop_precedente',
+            empreinte: 'precedente',
+            apres: 'x',
+          }],
+        },
+      },
+    }
+    const archive = {
+      ...templateActif(hierarchy),
+      id: 'tpl-pub',
+      version: '1.0',
+      etat: 'archive' as const,
+      actif: false,
+    }
+    mockFindTheme.mockResolvedValue({ data: [brouillon, archive], error: null })
+    mockUpdate.mockImplementation(async (id: string, payload: Record<string, unknown>) => ({
+      data: { ...brouillon, ...payload, id },
+      error: null,
+    }))
+    const p = proposition()
+    const res = await appliquerPropositionsAcceptees({
+      templateId: 'QSC_QSC_TEST',
+      modifications: [{ proposition: p, apresEffectif: 'RAS 14 Volume I § 5.2.10.6', statutDecision: 'acceptee' }],
+      dateReference: '2026-12-30',
+      mode: 'local',
+    })
+    expect(res.ok).toBe(true)
+    expect(res.version).toBe('1.1')
+    expect(res.versionPrecedente).toBe('1.0')
+    // Pas de nouvelle version, pas d'archivage : mise à jour du brouillon unique.
+    expect(mockImport).not.toHaveBeenCalled()
+    expect(mockUpdate).toHaveBeenCalledTimes(1)
+    const [id, payload] = mockUpdate.mock.calls[0]
+    expect(id).toBe('tpl-draft')
+    expect(payload.hierarchie).toBeTruthy()
+    const trace = (payload.metadonnees as any).audit_conformite
+    expect(trace.version_precedente).toBe('1.0')
+    expect(trace.propositions).toHaveLength(2)
+    expect(trace.propositions[0].proposition_id).toBe('prop_precedente')
+    expect(JSON.stringify(payload.hierarchie)).toContain('5.2.10.6')
+  })
+
+  test('ajoute et supprime des items via les propositions dédiées', async () => {
+    const hierarchy = hierarchieSource()
+    const active = templateActif(hierarchy)
+    mockFindTheme.mockResolvedValue({ data: [active], error: null })
+    mockImport.mockImplementation(async (payload: Record<string, unknown>) => ({
+      data: { ...active, ...payload, id: 'tpl-2' },
+      error: null,
+      existing: active,
+    }))
+    const ajout = proposition({
+      id: 'prop_ajout',
+      empreinte: 'ajout',
+      champ: 'item',
+      type: 'ajouter_item',
+      typeConstat: 'item_manquant',
+      avant: '',
+      apres: 'Nouvelle question de contrôle.',
+      itemId: '',
+      itemNumero: '1.1',
+      cible: 'item:add:1.1',
+      itemCible: {
+        numero: '1.1',
+        point_verification: 'Nouvelle question de contrôle.',
+        directive_sa: 'Satisfaisant.',
+        directive_ns: 'Non satisfaisant.',
+      },
+    })
+    const suppression = proposition({
+      id: 'prop_suppr',
+      empreinte: 'suppr',
+      champ: 'item',
+      type: 'supprimer_item',
+      typeConstat: 'item_obsolete',
+      avant: 'Vérifier les dimensions publiées et consigner les preuves.',
+      apres: '',
+      itemId: 'i1',
+      itemNumero: '1',
+      cible: 'item:del:i1',
+    })
+    const res = await appliquerPropositionsAcceptees({
+      templateId: 'QSC_QSC_TEST',
+      modifications: [
+        { proposition: ajout, statutDecision: 'acceptee' },
+        { proposition: suppression, statutDecision: 'acceptee' },
+      ],
+      dateReference: '2026-12-30',
+      mode: 'local',
+    })
+    expect(res.ok).toBe(true)
+    const items = res.hierarchy![0].items as any[]
+    expect(items).toHaveLength(1)
+    expect(items[0].point_verification).toBe('Nouvelle question de contrôle.')
   })
 })

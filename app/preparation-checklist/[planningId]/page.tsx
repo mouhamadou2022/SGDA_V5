@@ -709,7 +709,12 @@ function StandardContent({
   const [sgsOpen, setSgsOpen] = useState(autoOpenSGS);
   const aerodrome = useAppStore(s => s.aerodromes.find(a => a.id === aerodromeId));
   const planning = useAppStore(s => s.plannings.find(p => p.id === planningId));
-  const masterChecklists = useAppStore(s => s.masterChecklists);
+  const masterChecklistsBruts = useAppStore(s => s.masterChecklists);
+  const masterChecklistsPublies = useAppStore(s => s.masterChecklistsPublies);
+  const masterChecklistsPubliesCharge = useAppStore(s => s.masterChecklistsPubliesCharge);
+  const masterChecklists = masterChecklistsPubliesCharge
+    ? masterChecklistsPublies
+    : masterChecklistsBruts;
 
   const sgsApplicable = isSGSApplicable(aerodrome);
   const seuilsSgs = useSeuilsSgs();
@@ -871,7 +876,12 @@ export default function PreparationChecklistPage() {
   const inspecteurs = useAppStore(s => s.inspecteurs);
   const updatePlanning = useAppStore(s => s.updatePlanning);
   const resoudreChecklist = useAppStore(s => s.resoudreChecklist);
-  const masterChecklists = useAppStore(s => s.masterChecklists);
+  const masterChecklistsBruts = useAppStore(s => s.masterChecklists);
+  const masterChecklistsPublies = useAppStore(s => s.masterChecklistsPublies);
+  const masterChecklistsPubliesCharge = useAppStore(s => s.masterChecklistsPubliesCharge);
+  const masterChecklists = masterChecklistsPubliesCharge
+    ? masterChecklistsPublies
+    : masterChecklistsBruts;
 
   const planning = plannings.find(p => p.id === planningId);
   // Surveillance déjà exécutée par le chef d'équipe → la préparation est close

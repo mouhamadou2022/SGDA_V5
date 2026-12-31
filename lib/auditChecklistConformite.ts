@@ -69,6 +69,10 @@ export type TypeFindingAudit =
   | 'directive_identique'
   | 'directives_manquantes'
   | 'couverture_documentaire'
+  | 'couverture_famille'
+  | 'perimetre_famille'
+  | 'item_manquant'
+  | 'item_obsolete'
 
 export type ChampChecklistModifiable =
   | 'reference_reglementaire'
@@ -77,12 +81,15 @@ export type ChampChecklistModifiable =
   | 'description'
   | 'directive_sa'
   | 'directive_ns'
+  | 'item'
 
 export type TypePropositionAudit =
   | 'remplacer_reference'
   | 'reformuler_question'
   | 'completer_directive'
   | 'corriger_directive'
+  | 'ajouter_item'
+  | 'supprimer_item'
 
 export type OrigineProposition = 'regle' | 'ia'
 
@@ -100,6 +107,10 @@ export interface SourcePropositionAudit {
   message?: string
   transition_cle?: string
   domaine?: string
+  /** Sous-domaine ciblé (titre d'en-tête ou nom de sous-domaine). */
+  sousDomaine?: string
+  /** Item après lequel insérer un nouvel item. */
+  itemAncreId?: string
 }
 
 export interface PropositionAudit {
@@ -122,6 +133,8 @@ export interface PropositionAudit {
   origine: OrigineProposition
   /** Clé fonctionnelle (ex. ref:5.2.10.5) pour distinguer plusieurs props d'un même item. */
   cible: string
+  /** Contenu structuré d'un item à ajouter (ou snapshot d'un item à supprimer). */
+  itemCible?: Partial<ChecklistItem> & Record<string, unknown>
 }
 
 export interface ConstatAudit {
@@ -169,6 +182,16 @@ export interface ItemLocalise {
   item: ChecklistItem
   domaine: string
   sousDomaine?: string
+  /** En-tête de sous-domaine détecté structurellement (exclu des contrôles qualité). */
+  estSousDomaine?: boolean
+}
+
+export interface SousDomaineDetecte {
+  itemId: string
+  numero: string
+  titre: string
+  domaine: string
+  parentNumero?: string
 }
 
 // ── Utilitaires purs ─────────────────────────────────────────────────────────
@@ -256,16 +279,138 @@ function ressemblanceTokens(a: Set<string>, b: Set<string>): number {
   return inter / Math.max(a.size, b.size)
 }
 
-/** Parcours ordonné de la hiérarchie (domaines → items, sous-domaines, sous-sous-domaines). */
-export function collecterItemsChecklist(hierarchie: DomaineChecklist[] | undefined | null): ItemLocalise[] {
-  const out: ItemLocalise[] = []
+// ── Détection structurelle des sous-domaines ────────────────────────────────
+//
+// Dans les templates réels, les en-têtes de sous-domaine (ex. « IT1.1 Piste »,
+// « SOP2.6 Sécurité des pistes ») sont stockés comme des items ordinaires. On
+// les reconnaît structurellement — sans numéro codé en dur :
+//   - numéro de type préfixe + chiffres (IT1.1, SOP4.1, IT08…) ;
+//   - titre court, non interrogatif ;
+//   - aucune directive SA/NS ;
+//   - présence d'enfants numérotés (préfixe « <numéro>. »), sur 2 niveaux max.
+// Ils restent affichés dans la checklist, mais sont exclus des contrôles
+// qualité / propositions / score / reference_absente.
+
+const LONGUEUR_MAX_TITRE_SOUS_DOMAINE = 60
+const RE_NUMERO_STRUCTURE = /^[A-Za-zÀ-ÿ]{1,12}\s*\d+(?:\.\d+)*$/
+
+export function cleItemLocalise(item: ChecklistItem, domaine: string): string {
+  const id = String(item?.id || '').trim()
+  if (id) return id
+  return `${domaine}|${String(item?.numero || '').trim()}`
+}
+
+export function estNumeroStructure(numero: string | undefined | null): boolean {
+  return RE_NUMERO_STRUCTURE.test(String(numero || '').replace(/\s+/g, ' ').trim())
+}
+
+function titreCourtNonInterrogatif(texte: string): boolean {
+  const t = String(texte || '').replace(/\s+/g, ' ').trim()
+  if (!t || t.length > LONGUEUR_MAX_TITRE_SOUS_DOMAINE) return false
+  if (/[?]/.test(t)) return false
+  const lower = t.toLowerCase()
+  if (/(^|[\s(:-])(est|sont|a|ont|existe|existent|dispose|disposent|veille|veillent|peut|peuvent|doit|doivent|quel|quelle|quels|quelles|comment|pourquoi|où|combien|quand)([\s,:;.)?-]|$)/.test(lower)) {
+    return false
+  }
+  if (/\b(est|sont|a|ont|peut|doit|veut|faut)-(il|elle|ils|elles|on)\b/.test(lower)) return false
+  return true
+}
+
+function itemsDuDomaine(d: DomaineChecklist): ChecklistItem[] {
+  const out: ChecklistItem[] = []
+  const walk = (node: any) => {
+    for (const it of node?.items || []) out.push(it)
+    for (const sd of node?.sousDomaines || []) walk(sd)
+    for (const ssd of node?.sousSousDomaines || []) walk(ssd)
+  }
+  walk(d)
+  return out
+}
+
+/** Détecte les en-têtes de sous-domaine structurels d'une hiérarchie. */
+export function detecterSousDomaines(
+  hierarchie: DomaineChecklist[] | undefined | null,
+): Map<string, SousDomaineDetecte> {
+  const out = new Map<string, SousDomaineDetecte>()
   for (const d of hierarchie || []) {
     const domaine = d.nom || d.code || ''
-    for (const item of d.items || []) out.push({ item, domaine })
+    const items = itemsDuDomaine(d)
+    const numeros = items
+      .map(it => String(it.numero || '').replace(/\s+/g, ' ').trim())
+      .filter(n => estNumeroStructure(n))
+    for (const it of items) {
+      const num = String(it.numero || '').replace(/\s+/g, ' ').trim()
+      if (!num || !estNumeroStructure(num)) continue
+      const sa = String(it.directive_sa || '').trim()
+      const ns = String(it.directive_ns || '').trim()
+      if (sa || ns) continue
+      const titre = String(it.point_verification || it.description || '').replace(/\s+/g, ' ').trim()
+      if (!titreCourtNonInterrogatif(titre)) continue
+      const prefixe = `${num}.`
+      const aDesEnfants = numeros.some(n => n !== num && n.startsWith(prefixe))
+      if (!aDesEnfants) continue
+      out.set(cleItemLocalise(it, domaine), {
+        itemId: String(it.id || ''),
+        numero: num,
+        titre,
+        domaine,
+      })
+    }
+  }
+  // Parent de niveau supérieur (2 niveaux acceptés : SOP4.1 → SOP4.1.1).
+  const detection = [...out.entries()]
+  for (const [cle, h] of detection) {
+    let parent: SousDomaineDetecte | undefined
+    for (const autre of out.values()) {
+      if (autre === h || autre.domaine !== h.domaine) continue
+      if (h.numero.startsWith(`${autre.numero}.`)) {
+        if (!parent || autre.numero.length > parent.numero.length) parent = autre
+      }
+    }
+    if (parent) out.set(cle, { ...h, parentNumero: parent.numero })
+  }
+  return out
+}
+
+/** Parcours ordonné de la hiérarchie (domaines → items, sous-domaines, sous-sous-domaines). */
+export function collecterItemsChecklist(hierarchie: DomaineChecklist[] | undefined | null): ItemLocalise[] {
+  const headers = detecterSousDomaines(hierarchie)
+  const headersParDomaine = new Map<string, SousDomaineDetecte[]>()
+  for (const h of headers.values()) {
+    const liste = headersParDomaine.get(h.domaine) || []
+    liste.push(h)
+    headersParDomaine.set(h.domaine, liste)
+  }
+  const out: ItemLocalise[] = []
+  const pousser = (item: ChecklistItem, domaine: string, sousDomaineNoeud?: string) => {
+    if (headers.has(cleItemLocalise(item, domaine))) {
+      out.push({
+        item,
+        domaine,
+        ...(sousDomaineNoeud ? { sousDomaine: sousDomaineNoeud } : {}),
+        estSousDomaine: true,
+      })
+      return
+    }
+    const num = String(item?.numero || '').replace(/\s+/g, ' ').trim()
+    let parent: SousDomaineDetecte | undefined
+    if (num) {
+      for (const cand of headersParDomaine.get(domaine) || []) {
+        if (num.startsWith(`${cand.numero}.`)) {
+          if (!parent || cand.numero.length > parent.numero.length) parent = cand
+        }
+      }
+    }
+    const contexte = parent?.titre || sousDomaineNoeud
+    out.push({ item, domaine, ...(contexte ? { sousDomaine: contexte } : {}) })
+  }
+  for (const d of hierarchie || []) {
+    const domaine = d.nom || d.code || ''
+    for (const item of d.items || []) pousser(item, domaine)
     for (const sd of d.sousDomaines || []) {
-      for (const item of sd.items || []) out.push({ item, domaine, sousDomaine: sd.nom })
+      for (const item of sd.items || []) pousser(item, domaine, sd.nom)
       for (const ssd of sd.sousSousDomaines || []) {
-        for (const item of ssd.items || []) out.push({ item, domaine, sousDomaine: ssd.nom || sd.nom })
+        for (const item of ssd.items || []) pousser(item, domaine, ssd.nom || sd.nom)
       }
     }
   }
@@ -273,6 +418,16 @@ export function collecterItemsChecklist(hierarchie: DomaineChecklist[] | undefin
 }
 
 const CODES_DOMAINES_CONNUS = ['SGS', 'PHY', 'OLS', 'OPS', 'ELEC', 'RA', 'COP', 'MFP', 'SLI']
+
+// Familles de certification (IT / SOP), SGS restant à part.
+// IT = tous les domaines sauf OPS/COP ; SOP = tous les domaines (COP inclus).
+const DOMAINES_CERTIFICATION = CODES_DOMAINES_CONNUS.filter(c => c !== 'SGS')
+export const DOMAINES_FAMILLE_IT = DOMAINES_CERTIFICATION.filter(c => c !== 'OPS' && c !== 'COP')
+export const DOMAINES_FAMILLE_SOP = [...DOMAINES_CERTIFICATION]
+
+function typeFamilleTemplate(templateId: string): string {
+  return String(templateId || '').split('_')[0].toUpperCase()
+}
 
 function domainesDuTemplate(hierarchie: DomaineChecklist[]): string[] {
   const trouves = new Set<string>()
@@ -482,6 +637,30 @@ function analyserCouvertureTemplate(
       detail: `Aucun document du Kit ne couvre le domaine ${code}. Importez ou rattachez le référentiel applicable à ce domaine.`,
       source: { domaine: code },
       cible: `domaine:${code}`,
+    })
+  }
+}
+
+function analyserPerimetreFamille(
+  col: CollecteurTemplate,
+  templateId: string,
+  hierarchie: DomaineChecklist[],
+): void {
+  const famille = typeFamilleTemplate(templateId)
+  if (famille !== 'IT' && famille !== 'SOP') return
+  const interdits = famille === 'IT' ? ['OPS', 'COP'] : ['SGS']
+  for (const code of domainesDuTemplate(hierarchie)) {
+    if (!interdits.includes(code)) continue
+    ajouterConstat(col, {
+      templateId: col.templateId,
+      type: 'perimetre_famille',
+      gravite: 'moyenne',
+      titre: `Domaine hors périmètre ${famille} — ${code}`,
+      detail: famille === 'IT'
+        ? `Le domaine ${code} relève de la famille SOP (organisation et procédures) et ne doit pas figurer dans une checklist IT.`
+        : `Le domaine ${code} est traité par la famille SGS, séparément des checklists SOP.`,
+      source: { domaine: code },
+      cible: `famille:${famille}:hors:${code}`,
     })
   }
 }
@@ -853,14 +1032,28 @@ export function auditerChecklists(
   let totalItems = 0
   let templatesAnalyses = 0
 
+  const famillesPresentes = new Set<string>()
+  const domainesParFamille = new Map<string, Set<string>>()
+
   for (const [templateId, hierarchie] of Object.entries(templates || {})) {
     if (!Array.isArray(hierarchie) || hierarchie.length === 0) continue
     templatesAnalyses++
-    const localises = collecterItemsChecklist(hierarchie)
+    // Les en-têtes de sous-domaine détectés structurellement restent dans la
+    // checklist mais sont exclus de l'analyse (qualité, score, propositions).
+    const localises = collecterItemsChecklist(hierarchie).filter(l => !l.estSousDomaine)
     totalItems += localises.length
     const col = creerCollecteur(templateId)
 
     analyserCouvertureTemplate(col, hierarchie, ctx)
+    analyserPerimetreFamille(col, templateId, hierarchie)
+
+    const famille = typeFamilleTemplate(templateId)
+    if (famille === 'IT' || famille === 'SOP') {
+      famillesPresentes.add(famille)
+      const set = domainesParFamille.get(famille) || new Set<string>()
+      for (const code of domainesDuTemplate(hierarchie)) set.add(code)
+      domainesParFamille.set(famille, set)
+    }
 
     // Pré-calcul des tokens de questions pour la détection de doublons.
     const tokensQuestion = new Map<string, Set<string>>()
@@ -941,6 +1134,35 @@ export function auditerChecklists(
     tousConstats.push(...col.constats)
   }
 
+  // Contrôle de couverture des familles de certification (IT / SOP). Le
+  // périmètre est apprécié au niveau de la famille : une famille IT répartie
+  // sur plusieurs templates (limitation d'obstacles, RA, réseaux, SLI) doit
+  // couvrir ensemble tous les domaines techniques hors OPS/COP.
+  for (const famille of ['IT', 'SOP'] as const) {
+    if (!famillesPresentes.has(famille)) continue
+    const attendus = famille === 'IT' ? [...DOMAINES_FAMILLE_IT] : [...DOMAINES_FAMILLE_SOP]
+    const presents = domainesParFamille.get(famille) || new Set<string>()
+    const manquants = attendus.filter(c => !presents.has(c))
+    if (manquants.length === 0) continue
+    const colFamille = creerCollecteur(`FAMILLE_${famille}`)
+    ajouterConstat(colFamille, {
+      templateId: `FAMILLE_${famille}`,
+      type: 'couverture_famille',
+      gravite: 'moyenne',
+      titre: `Couverture de la famille ${famille} incomplète`,
+      detail: famille === 'IT'
+        ? `La famille IT (tous les domaines sauf OPS et COP) ne couvre pas : ${manquants.join(', ')}. Complétez les checklists IT sur ces domaines.`
+        : `La famille SOP (tous les domaines, COP inclus) ne couvre pas : ${manquants.join(', ')}.`,
+      source: { domaine: manquants[0], message: `Domaines manquants : ${manquants.join(', ')}` },
+      cible: `famille:${famille}:manquants:${manquants.join(',')}`,
+    })
+    for (const c of colFamille.constats) tousConstats.push(c)
+    for (const [type, n] of colFamille.parType) {
+      parTypeGlobal.set(type, (parTypeGlobal.get(type) || 0) + n)
+    }
+    for (const g of ORDRE_GRAVITE) parGravite[g] += colFamille.parGravite[g]
+  }
+
   syntheses.sort((a, b) => a.score - b.score || a.templateId.localeCompare(b.templateId, 'fr'))
   toutesPropositions.sort((a, b) =>
     ORDRE_GRAVITE.indexOf(a.gravite) - ORDRE_GRAVITE.indexOf(b.gravite)
@@ -987,6 +1209,14 @@ export interface ModificationAAppliquer {
   type?: TypePropositionAudit
   /** Source d'origine : permet un delta ciblé quand plusieurs références évoluent. */
   source?: SourcePropositionAudit
+  /** Item à ajouter (type 'ajouter_item'). */
+  nouvelItem?: Partial<ChecklistItem> & Record<string, unknown>
+  /** Domaine cible (nom ou code) pour un ajout d'item. */
+  domaineCible?: string
+  /** Sous-domaine cible (titre d'en-tête ou nom de sous-domaine) pour un ajout. */
+  sousDomaineCible?: string
+  /** Item après lequel insérer (ajout) ; vide = fin du domaine ou du sous-domaine. */
+  itemAncreId?: string
 }
 
 export interface ResultatApplicationPropositions {
@@ -1016,17 +1246,154 @@ function appliquerDeltaReference(
   return valeurCourante.replace(re, nouveauId)
 }
 
+interface PorteurItem {
+  item: ChecklistItem
+  node: { items?: ChecklistItem[] }
+  index: number
+  domaine: DomaineChecklist
+}
+
+function trouverPorteurItem(hierarchie: DomaineChecklist[], itemId: string): PorteurItem | null {
+  if (!itemId) return null
+  for (const d of hierarchie) {
+    const noeuds: Array<{ items?: ChecklistItem[] }> = [
+      d as any,
+      ...((d.sousDomaines || []) as any[]),
+      ...((d.sousDomaines || []).flatMap(sd => (sd.sousSousDomaines || []) as any[])),
+    ]
+    for (const node of noeuds) {
+      const index = (node.items || []).findIndex(it => String(it?.id || '') === itemId)
+      if (index >= 0) return { item: node.items![index], node, index, domaine: d }
+    }
+  }
+  return null
+}
+
+function trouverDomaineCible(hierarchie: DomaineChecklist[], cible?: string): DomaineChecklist | null {
+  const brut = String(cible || '').trim()
+  if (!brut) return null
+  const c = brut.toUpperCase()
+  return hierarchie.find(d => String(d.nom || '').toUpperCase() === c || String(d.code || '').toUpperCase() === c)
+    || hierarchie.find(d => {
+      const nom = String(d.nom || d.code || '').toUpperCase()
+      return nom.includes(c) || c.includes(nom)
+    })
+    || null
+}
+
+function construireItemAjoute(mod: ModificationAAppliquer, id: string): ChecklistItem {
+  const src = (mod.nouvelItem || {}) as Record<string, unknown>
+  const base: Record<string, unknown> = {
+    id,
+    surveillance_id: '',
+    type_checklist: 'standard',
+    categorie: '',
+    reference_ras14: '',
+    description: '',
+    directive_preuve: '',
+    domaine: '',
+    ordre: 0,
+    last_modified: '',
+    modified_by: '',
+    numero: String(src.numero ?? ''),
+    point_verification: String(src.point_verification ?? mod.apres ?? ''),
+    reference_reglementaire: String(src.reference_reglementaire ?? ''),
+    directive_sa: String(src.directive_sa ?? ''),
+    directive_ns: String(src.directive_ns ?? ''),
+    directive_nv: String(src.directive_nv ?? ''),
+    directive_na: String(src.directive_na ?? ''),
+  }
+  for (const [k, v] of Object.entries(src)) {
+    if (v !== undefined) base[k] = v
+  }
+  base.id = id
+  if (!base.point_verification) base.point_verification = String(mod.apres ?? '')
+  return base as unknown as ChecklistItem
+}
+
+function insererItem(
+  copie: DomaineChecklist[],
+  mod: ModificationAAppliquer,
+  nouvelItem: ChecklistItem,
+  headers: Map<string, SousDomaineDetecte>,
+): string | null {
+  const cible = mod.domaineCible || mod.source?.domaine
+  const domaine = trouverDomaineCible(copie, cible)
+  if (!domaine) return 'domaine_introuvable'
+  const noeudDomaine = domaine as any
+  const sousCible = String(mod.sousDomaineCible || mod.source?.sousDomaine || '').trim()
+
+  // 1. Sous-domaine réel (SousDomaine / SousSousDomaine) ou en-tête structurel.
+  let listeCible: ChecklistItem[] | null = null
+  let indexInsertion: number | null = null
+  if (sousCible) {
+    const header = [...headers.values()].find(h =>
+      h.domaine === (domaine.nom || domaine.code || '')
+      && (h.titre.toUpperCase() === sousCible.toUpperCase() || h.numero.toUpperCase() === sousCible.toUpperCase()),
+    )
+    if (header) {
+      // En-tête aplati dans la liste du domaine : insérer en fin de groupe.
+      listeCible = noeudDomaine.items || null
+      if (listeCible) {
+        const idxHeader = listeCible.findIndex(it => String(it.id || '') === header.itemId)
+        if (idxHeader >= 0) {
+          let fin = idxHeader
+          for (let i = idxHeader + 1; i < listeCible.length; i++) {
+            const n = String(listeCible[i].numero || '').replace(/\s+/g, ' ').trim()
+            if (n.startsWith(`${header.numero}.`)) fin = i
+            else if (fin > idxHeader) break
+          }
+          indexInsertion = fin + 1
+        }
+      }
+    } else {
+      const sd = (noeudDomaine.sousDomaines || []).find((x: any) =>
+        String(x.nom || x.code || '').toUpperCase() === sousCible.toUpperCase())
+      if (sd) {
+        listeCible = sd.items || (sd.items = [])
+      } else {
+        for (const s of noeudDomaine.sousDomaines || []) {
+          const ssd = (s.sousSousDomaines || []).find((x: any) =>
+            String(x.nom || x.code || '').toUpperCase() === sousCible.toUpperCase())
+          if (ssd) {
+            listeCible = ssd.items || (ssd.items = [])
+            break
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Sinon, liste principale du domaine.
+  const liste: ChecklistItem[] = listeCible || (noeudDomaine.items || (noeudDomaine.items = []))
+
+  // 3. Ancrage après un item existant de la même liste si possible.
+  if (mod.itemAncreId) {
+    const idxAncre = liste.findIndex(it => String(it.id || '') === mod.itemAncreId)
+    if (idxAncre >= 0) indexInsertion = idxAncre + 1
+  }
+
+  if (indexInsertion !== null && indexInsertion >= 0 && indexInsertion <= liste.length) {
+    liste.splice(indexInsertion, 0, nouvelItem)
+  } else {
+    liste.push(nouvelItem)
+  }
+  return null
+}
+
 /**
  * Applique des propositions acceptées/ajustées à une COPIE profonde de la
  * hiérarchie. Les modifications dont la cible n'existe plus ou dont la valeur a
  * divergé depuis l'audit sont ignorées et signalées (jamais d'écrasement
- * silencieux d'une modification humaine).
+ * silencieux d'une modification humaine). Les en-têtes de sous-domaine détectés
+ * structurellement ne sont jamais supprimés par une application.
  */
 export function appliquerPropositionsChecklist(
   hierarchie: DomaineChecklist[],
   modifications: ModificationAAppliquer[],
 ): ResultatApplicationPropositions {
   const copie: DomaineChecklist[] = JSON.parse(JSON.stringify(hierarchie || []))
+  const headers = detecterSousDomaines(copie)
   const parId = new Map<string, ChecklistItem>()
   for (const { item } of collecterItemsChecklist(copie)) {
     if (item.id) parId.set(String(item.id), item)
@@ -1035,6 +1402,47 @@ export function appliquerPropositionsChecklist(
   const ignorees: ResultatApplicationPropositions['ignorees'] = []
 
   for (const mod of modifications || []) {
+    // ── Ajout d'item ─────────────────────────────────────────────────────────
+    if (mod.type === 'ajouter_item') {
+      const id = String(mod.nouvelItem?.id || mod.itemId || `audit-item-${hashStable(mod.propositionId)}`)
+      if (parId.has(id)) {
+        appliquees++ // idempotent : l'item a déjà été ajouté
+        continue
+      }
+      const nouvelItem = construireItemAjoute(mod, id)
+      const erreur = insererItem(copie, mod, nouvelItem, headers)
+      if (erreur) {
+        ignorees.push({ propositionId: mod.propositionId, raison: erreur })
+        continue
+      }
+      parId.set(id, nouvelItem)
+      appliquees++
+      continue
+    }
+
+    // ── Suppression d'item ───────────────────────────────────────────────────
+    if (mod.type === 'supprimer_item') {
+      const porteur = trouverPorteurItem(copie, mod.itemId)
+      if (!porteur) {
+        ignorees.push({ propositionId: mod.propositionId, raison: 'item_introuvable' })
+        continue
+      }
+      const domaineNom = porteur.domaine.nom || porteur.domaine.code || ''
+      if (headers.has(cleItemLocalise(porteur.item, domaineNom))) {
+        ignorees.push({ propositionId: mod.propositionId, raison: 'en_tete_sous_domaine' })
+        continue
+      }
+      porteur.node.items!.splice(porteur.index, 1)
+      parId.delete(String(porteur.item.id || ''))
+      appliquees++
+      continue
+    }
+
+    if (mod.champ === 'item') {
+      ignorees.push({ propositionId: mod.propositionId, raison: 'type_item_requis' })
+      continue
+    }
+
     const item = parId.get(mod.itemId)
     if (!item) {
       ignorees.push({ propositionId: mod.propositionId, raison: 'item_introuvable' })
@@ -1068,6 +1476,53 @@ export function appliquerPropositionsChecklist(
   }
 
   return { hierarchie: copie, appliquees, ignorees }
+}
+
+/** Construit une proposition d'ajout ou de suppression d'item (modèle unifié). */
+export function creerPropositionItemAudit(params: {
+  templateId: string
+  type: 'ajouter_item' | 'supprimer_item'
+  itemId?: string
+  itemNumero?: string
+  domaine?: string
+  itemCible?: Partial<ChecklistItem> & Record<string, unknown>
+  motif: string
+  gravite?: GraviteAudit
+  source?: SourcePropositionAudit
+  origine?: OrigineProposition
+  cible?: string
+}): PropositionAudit {
+  const ajout = params.type === 'ajouter_item'
+  const itemId = String(params.itemId || params.itemCible?.id || '')
+  const numero = String(params.itemNumero || params.itemCible?.numero || '')
+  const question = String(params.itemCible?.point_verification || params.itemCible?.description || '')
+  const cible = params.cible || (ajout ? `item:add:${numero || itemId || 'nouveau'}` : `item:del:${itemId || numero}`)
+  const avant = ajout ? '' : question
+  const apres = ajout ? question : ''
+  const id = `prop_${hashStable([params.templateId, itemId, 'item', params.type, cible].join('|'))}`
+  const empreinte = hashStable([id, avant, apres, params.motif].join('|'))
+  return {
+    id,
+    empreinte,
+    templateId: params.templateId,
+    itemId,
+    itemNumero: numero,
+    ...(params.domaine || params.source?.domaine ? { domaine: params.domaine || params.source?.domaine } : {}),
+    champ: 'item',
+    avant,
+    apres,
+    type: params.type,
+    typeConstat: ajout ? 'item_manquant' : 'item_obsolete',
+    gravite: params.gravite || 'moyenne',
+    motif: params.motif,
+    source: {
+      ...(params.source || {}),
+      ...(params.domaine ? { domaine: params.domaine } : {}),
+    },
+    origine: params.origine || 'regle',
+    cible,
+    ...(params.itemCible ? { itemCible: params.itemCible } : {}),
+  }
 }
 
 /** Incrémente la version d'un template (« 1.0 » → « 1.1 », « 2026.1 » → « 2026.2 »). */

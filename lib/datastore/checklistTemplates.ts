@@ -27,7 +27,7 @@ export async function getChecklistTemplate(id: string): Promise<DatastoreResult<
 const CLES_PROTEGEES_AUTOSAVE = new Set([
   'nom', 'version', 'etat', 'actif', 'nature', 'categorie', 'regime',
   'type_entite_cible', 'sous_type_entite', 'edition_date', 'source_fichier',
-  'description',
+  'description', 'metadonnees',
 ])
 
 export async function createChecklistTemplate(payload: Partial<ChecklistTemplate> & { type: string; code: string; nom: string; hierarchie: DomaineChecklist[]; attenduUpdatedAt?: string }): Promise<DatastoreResult<ChecklistTemplate> & { conflit?: ConflitEcriture }> {
