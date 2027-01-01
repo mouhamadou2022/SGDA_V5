@@ -140,7 +140,12 @@ export default function KitChecklistEditorPage() {
   const setMasterChecklistPublie = useAppStore(s => s.setMasterChecklistPublie)
   const addNotification = useAppStore(s => s.addNotification)
 
-  const [domaines, setDomaines] = useState<any[]>([])
+  // Initialisation synchrone depuis le store quand il est déjà hydraté (navigation
+  // depuis Kit → Templates via le bouton Modifier) : évite un premier rendu vide.
+  const [domaines, setDomaines] = useState<any[]>(() => {
+    const stored = masterChecklists?.[id]
+    return stored && stored.length > 0 ? normalizeChecklistIds(stored as any) : []
+  })
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [validated, setValidated] = useState(false)
@@ -337,6 +342,30 @@ export default function KitChecklistEditorPage() {
       setPublicationEnCours(false)
     }
   }, [statutTemplate, publicationEnCours, templateInfo, id, chargerStatutTemplate, addNotification])
+
+  // Amorce en accès direct (deep-link) : le store persistant ne contient pas
+  // forcément les templates (nouvel onglet, cache vidé, ouverture directe de
+  // l'URL). Comme KitInspecteurModule au montage, on charge les templates
+  // depuis Supabase avant de conclure que la checklist est vide.
+  const [chargementTemplates, setChargementTemplates] = useState(
+    () => !(masterChecklists?.[id] && masterChecklists[id].length > 0),
+  )
+  const amorceChargeeRef = useRef<string | null>(null)
+  useEffect(() => {
+    const stored = masterChecklists?.[id]
+    if (stored && stored.length > 0) {
+      amorceChargeeRef.current = null
+      setChargementTemplates(false)
+      return
+    }
+    if (amorceChargeeRef.current === id) return
+    amorceChargeeRef.current = id
+    setChargementTemplates(true)
+    import('@/lib/services/checklistTemplateService')
+      .then(({ loadTemplatesFromSupabase }) => loadTemplatesFromSupabase())
+      .catch(() => [])
+      .finally(() => setChargementTemplates(false))
+  }, [id, masterChecklists])
 
   // Charger la checklist depuis le store (en dédupliquant les IDs d'items).
   // Ne recharger que si la source est DIFFÉRENTE de ce qu'on a déjà (l'autosave
@@ -741,6 +770,17 @@ export default function KitChecklistEditorPage() {
   }, [setDomainesWithHistory, chargerStatutTemplate])
 
   const estBrouillon = statutTemplate?.etat === 'brouillon'
+
+  // Attendre la fin de l'amorce Supabase avant d'afficher l'éditeur vide
+  // (évite « 0 item / Aucun domaine chargé » sur un accès direct).
+  if (chargementTemplates) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center gap-3 bg-gray-50 text-brand">
+        <Loader2 className="w-5 h-5 animate-spin" />
+        <p className="text-xs font-medium">Chargement de la checklist…</p>
+      </div>
+    )
+  }
 
   return (
     <div className="h-screen flex flex-col bg-gray-50">

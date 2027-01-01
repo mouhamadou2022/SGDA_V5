@@ -1819,10 +1819,10 @@ export default function KitInspecteurModule({ userRole }: KitInspecteurModulePro
             <Shield className="w-4 h-4 text-brand shrink-0 mt-0.5" />
             <span>
               La <strong>revue d’audit</strong> (références réglementaires, questions, critères SA/NS…)
-              se fait désormais directement dans le <strong>studio de chaque checklist</strong> (bouton
-              « Revue d’audit »). Les acceptations alimentent un brouillon unique, que vous publiez
-              manuellement quand il est prêt. Le planning, la surveillance et le portail n’utilisent
-              que les versions publiées.
+              se fait directement dans la checklist : cliquez sur <strong>Modifier</strong> (crayon),
+              puis sur le bouton <strong>« Revue d’audit »</strong> en haut de l’éditeur. Les acceptations
+              alimentent un brouillon unique, que vous publiez manuellement quand il est prêt. Le
+              planning, la surveillance et le portail n’utilisent que les versions publiées.
             </span>
           </div>
           {/* Stats templates */}
