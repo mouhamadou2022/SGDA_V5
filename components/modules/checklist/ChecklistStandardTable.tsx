@@ -1006,12 +1006,12 @@ function EnteteStructurelleBar({ entete, onRename, readOnly }: {
           className={
             estSousDomaine
               ? 'text-[13px] font-medium text-brand leading-snug'
-              : 'text-[12px] font-semibold text-foreground uppercase tracking-wider leading-snug'
+              : 'text-[12px] font-semibold text-foreground tracking-wide leading-snug'
           }
           inputClassName={
             estSousDomaine
               ? 'text-[13px] font-medium text-brand'
-              : 'text-[12px] font-semibold text-foreground uppercase'
+              : 'text-[12px] font-semibold text-foreground tracking-wide'
           }
           placeholder="Nom du sous-domaine"
         />
@@ -1247,12 +1247,12 @@ function ElementSection({
                       value={ssd.nom}
                       onChange={v => onMutateSd?.({ ...sd, sousSousDomaines: (sd.sousSousDomaines || []).map(s => s.id === ssd.id ? { ...s, nom: v } : s) })}
                       readOnly={!canEdit}
-                      className="text-[12px] font-semibold text-foreground uppercase tracking-wider"
-                      inputClassName="text-[12px] font-semibold uppercase"
+                      className="text-[12px] font-semibold text-foreground tracking-wide"
+                      inputClassName="text-[12px] font-semibold text-foreground tracking-wide"
                       placeholder="Nom du groupe"
                     />
                   ) : (
-                    <span className="text-[12px] font-semibold text-foreground uppercase tracking-wider">{ssd.nom.replace(/^[A-Z]{2,4}-\d+\s*/, '')}</span>
+                    <span className="text-[12px] font-semibold text-foreground tracking-wide">{ssd.nom.replace(/^[A-Z]{2,4}-\d+\s*/, '')}</span>
                   )}
                   {canEdit && (
                     <button type="button"
