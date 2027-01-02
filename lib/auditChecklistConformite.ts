@@ -345,7 +345,10 @@ export function detecterSousDomaines(
       const ns = String(it.directive_ns || '').trim()
       if (sa || ns) continue
       const titre = String(it.point_verification || it.description || '').replace(/\s+/g, ' ').trim()
-      if (!titreCourtNonInterrogatif(titre)) continue
+      // Un en-tête explicitement édité comme sous-domaine reste structurel même
+      // si son nouveau titre sort des critères heuristiques (longueur, etc.).
+      const marqueEnTete = (it as any).enTeteStructurel === true
+      if (!marqueEnTete && !titreCourtNonInterrogatif(titre)) continue
       const prefixe = `${num}.`
       const aDesEnfants = numeros.some(n => n !== num && n.startsWith(prefixe))
       if (!aDesEnfants) continue

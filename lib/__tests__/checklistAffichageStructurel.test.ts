@@ -55,6 +55,25 @@ describe('construireAffichageStructurel', () => {
     ])
   })
 
+  test('un en-tête marqué enTeteStructurel reste structurel après modification de son titre', () => {
+    const items = [
+      item('SOP4.1', 'Un titre de sous-domaine modifié qui dépasse largement la limite et contient ?', { enTeteStructurel: true } as any),
+      item('SOP4.1.1', 'Etudes et travaux', { enTeteStructurel: true } as any),
+      item('SOP4.1.1.01', 'Question A ?', { directive_sa: 'OK' }),
+      item('SOP4.2', 'Métiers d’exploitation', { enTeteStructurel: true } as any),
+      item('SOP4.2.01', 'Question B ?', { directive_sa: 'OK' }),
+    ]
+    const headers = detecterSousDomaines([{ id: 'dom-cop', nom: 'COP', items }] as any)
+    expect(headers.has('id-SOP4.1')).toBe(true)
+    expect(headers.has('id-SOP4.1.1')).toBe(true)
+    expect(headers.has('id-SOP4.2')).toBe(true)
+
+    const arbre = construireAffichageStructurel(items, headers, 'COP')
+    expect(arbre.sousGroupes.map(g => g.entete?.numero)).toEqual(['SOP4.1', 'SOP4.2'])
+    expect(arbre.sousGroupes[0].sousGroupes[0].entete?.numero).toBe('SOP4.1.1')
+    expect(arbre.sousGroupes[1].items.map(f => f.item.numero)).toEqual(['SOP4.2.01'])
+  })
+
   test('sans en-têtes détectés, tous les items restent plats', () => {
     const items = [
       item('SOP5.1.1', 'Question A ?', { directive_sa: 'OK' }),

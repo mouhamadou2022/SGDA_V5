@@ -972,7 +972,11 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
 
 // ─── En-tête structurel (sous-domaine / sous-sous-domaine) ────────────────────
 
-function EnteteStructurelleBar({ entete }: { entete: EnteteStructurelleAffichee }) {
+function EnteteStructurelleBar({ entete, onRename, readOnly }: {
+  entete: EnteteStructurelleAffichee;
+  onRename: (titre: string) => void;
+  readOnly?: boolean;
+}) {
   const estSousDomaine = entete.niveau <= 1;
   return (
     <div
@@ -994,15 +998,24 @@ function EnteteStructurelleBar({ entete }: { entete: EnteteStructurelleAffichee 
       >
         {entete.numero}
       </span>
-      <span
-        className={
-          estSousDomaine
-            ? 'text-[13px] font-medium text-brand leading-snug'
-            : 'text-[12px] font-semibold text-foreground uppercase tracking-wider leading-snug'
-        }
-      >
-        {entete.titre}
-      </span>
+      <div className="min-w-0 flex-1">
+        <InlineEdit
+          value={entete.titre}
+          onChange={v => onRename(v.trim())}
+          readOnly={readOnly}
+          className={
+            estSousDomaine
+              ? 'text-[13px] font-medium text-brand leading-snug'
+              : 'text-[12px] font-semibold text-foreground uppercase tracking-wider leading-snug'
+          }
+          inputClassName={
+            estSousDomaine
+              ? 'text-[13px] font-medium text-brand'
+              : 'text-[12px] font-semibold text-foreground uppercase'
+          }
+          placeholder="Nom du sous-domaine"
+        />
+      </div>
     </div>
   );
 }
@@ -1079,7 +1092,17 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
 
   const renderGroupe = (groupe: GroupeAffichageStructurel, cle: string) => (
     <div key={cle} className="checklist-structural-group">
-      {groupe.entete && <EnteteStructurelleBar entete={groupe.entete} />}
+      {groupe.entete && (
+        <EnteteStructurelleBar
+          entete={groupe.entete}
+          readOnly={structureReadOnly}
+          onRename={titre => onUpdate({
+            ...groupe.entete!.item,
+            point_verification: titre,
+            enTeteStructurel: true,
+          } as ChecklistItem)}
+        />
+      )}
       {renderTable(groupe.items)}
       {groupe.sousGroupes.map((sg, i) => renderGroupe(sg, `${cle}-${sg.entete?.item.id || i}`))}
     </div>
