@@ -6,7 +6,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Scale, SearchCheck } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Scale, SearchCheck } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { Card } from '@/components/ui/card'
 import { analyserGapsReglementaires, type PrioriteGap } from '@/lib/ia/regulatoryGapAnalyzer'
@@ -32,12 +32,14 @@ export default function GapReglementaireCard() {
   const aerodromes = useAppStore(s => s.aerodromes)
   const ensureKitDocumentContents = useAppStore(s => s.ensureKitDocumentContents)
   const [aerodromeId, setAerodromeId] = useState('')
+  const [ouvert, setOuvert] = useState(false)
 
   // L'analyse de couverture a besoin du texte intégral des documents ; il est
   // exclu du chargement initial et hydraté à l'ouverture de cette carte.
   useEffect(() => {
+    if (!ouvert) return
     void ensureKitDocumentContents()
-  }, [ensureKitDocumentContents])
+  }, [ouvert, ensureKitDocumentContents])
 
   const aerodrome = useMemo(
     () => aerodromes.find(a => a.id === aerodromeId) || null,
@@ -59,14 +61,26 @@ export default function GapReglementaireCard() {
   return (
     <Card
       icon={<Scale className="w-4 h-4 text-brand" />}
-      title="Regulatory Gap Analyzer — couverture réglementaire"
+      heading={(
+        <button
+          type="button"
+          onClick={() => setOuvert(o => !o)}
+          aria-expanded={ouvert}
+          aria-controls="gap-reglementaire-contenu"
+          className="flex items-center gap-2 text-left hover:text-brand transition-colors"
+        >
+          {ouvert ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
+          <span>Regulatory Gap Analyzer — couverture réglementaire</span>
+        </button>
+      )}
       badge={(
         <span className={`badge text-xs ${nbAlertes > 0 ? 'warning' : 'success'}`}>
           {nbAlertes > 0 ? `${nbAlertes} écart(s) prioritaire(s)` : 'Couverture conforme'}
         </span>
       )}
+      contentClassName={ouvert ? undefined : 'hidden'}
     >
-      <div className="space-y-4">
+      <div id="gap-reglementaire-contenu" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <p className="text-sm text-muted-foreground max-w-2xl">
             Compare le référentiel du Kit aux domaines de surveillance, aux chapitres attendus et aux écarts ouverts.
