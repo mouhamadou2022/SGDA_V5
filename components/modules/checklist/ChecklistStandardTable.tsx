@@ -20,6 +20,13 @@ import {
 } from 'lucide-react';
 import { DOMAINES_SURVEILLANCE, DOMAINES_INDIVIDUELS, getDomaineLabel, estResultatValide } from '@/lib/domaines';
 import { codeDomaineNoeud } from '@/lib/checklistRegroupement';
+import { detecterSousDomaines, type SousDomaineDetecte } from '@/lib/auditChecklistConformite';
+import {
+  construireAffichageStructurel,
+  type EnteteStructurelleAffichee,
+  type FeuilleItemAffichee,
+  type GroupeAffichageStructurel,
+} from '@/lib/checklistAffichageStructurel';
 import { nomActeur } from '@/lib/acteurs';
 import { useOptimizedStore } from '@/lib/performance/globalOptimizer';
 import type {
@@ -711,12 +718,13 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
         className={`border-b border-brand/20 hover:bg-brand-soft/20 transition-colors group scroll-mt-32 ${isProposed ? 'ai-proposed-row' : ''}`}>
 
         {/* ── Réf (structureLocked) ── */}
-        <td className="p-1.5 border-r border-brand/20 bg-white w-16 min-w-[4rem] max-w-[4rem] align-top overflow-hidden">
+        <td className="p-1.5 border-r border-brand/20 bg-white w-24 min-w-[6rem] max-w-[9rem] align-top">
           <InlineEdit
             value={item.numero}
             onChange={v => onUpdate({ ...item, numero: v })}
             readOnly={structureReadOnly}
-            className="text-[11px] leading-tight font-mono text-foreground break-all"
+            multiline
+            className="text-[11px] leading-snug font-mono text-foreground break-words"
             inputClassName="text-[11px] font-mono"
             placeholder="Réf"
           />
@@ -729,12 +737,13 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
         </td>
 
         {/* ── Réf. réglementaire (structureLocked) ── */}
-        <td className="p-1.5 border-r border-brand/20 bg-white w-28 min-w-[7rem] max-w-[7rem] align-top">
+        <td className="p-1.5 border-r border-brand/20 bg-white w-40 min-w-[10rem] max-w-[14rem] align-top">
           <InlineEdit
             value={item.reference_reglementaire || ''}
             onChange={v => onUpdate({ ...item, reference_reglementaire: v })}
             readOnly={structureReadOnly}
-            className="text-[13px] font-mono text-gray-900 break-words"
+            multiline
+            className="text-[13px] leading-snug font-mono text-gray-900 break-words"
             inputClassName="text-[13px] font-mono"
             placeholder="—"
           />
@@ -961,9 +970,46 @@ function ItemRow({ item, onUpdate, onDelete, onAdd, onSplitDomaine, domaines, re
   );
 }
 
+// ─── En-tête structurel (sous-domaine / sous-sous-domaine) ────────────────────
+
+function EnteteStructurelleBar({ entete }: { entete: EnteteStructurelleAffichee }) {
+  const estSousDomaine = entete.niveau <= 1;
+  return (
+    <div
+      role="heading"
+      aria-level={Math.min(6, entete.niveau + 1)}
+      data-entete-structurel={entete.numero}
+      className={
+        estSousDomaine
+          ? 'flex items-center gap-2 px-2 py-1.5 bg-brand-soft border-t border-brand/20'
+          : 'flex items-center gap-2 px-2 py-1 bg-muted/50 border-t border-border/50'
+      }
+    >
+      <span
+        className={
+          estSousDomaine
+            ? 'font-mono text-[12px] font-bold text-brand shrink-0'
+            : 'font-mono text-[11px] font-semibold text-muted-foreground shrink-0'
+        }
+      >
+        {entete.numero}
+      </span>
+      <span
+        className={
+          estSousDomaine
+            ? 'text-[13px] font-medium text-brand leading-snug'
+            : 'text-[12px] font-semibold text-foreground uppercase tracking-wider leading-snug'
+        }
+      >
+        {entete.titre}
+      </span>
+    </div>
+  );
+}
+
 // ─── ItemsTableBody ───────────────────────────────────────────────────────────
 
-function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomaine, splitTarget, domaines, readOnly, structureReadOnly, modeSaisie, onUploadPreuve, aerodromeId, domaineNom }: {
+function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomaine, splitTarget, domaines, readOnly, structureReadOnly, modeSaisie, onUploadPreuve, aerodromeId, domaineNom, enTetesStructurels }: {
   items: ChecklistItem[];
   onUpdate: (updated: ChecklistItem) => void;
   onDeleteItem?: (id: string) => void;
@@ -983,6 +1029,8 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
   onUploadPreuve?: (file: File, itemId: string) => Promise<string>;
   aerodromeId?: string;
   domaineNom?: string;
+  /** En-têtes structurels détectés (sous-domaines / sous-sous-domaines). */
+  enTetesStructurels?: Map<string, SousDomaineDetecte> | null;
 }) {
   if (!items || items.length === 0) {
     if (!onAddItem || structureReadOnly) return null;
@@ -996,14 +1044,17 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
     );
   }
 
-  return (
-    <div className="checklist-items-wrap">
+  const arbre = construireAffichageStructurel(items, enTetesStructurels, domaineNom || '');
+
+  const renderTable = (liste: FeuilleItemAffichee[]) => {
+    if (liste.length === 0) return null;
+    return (
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="bg-gray-50 border-b border-brand/20">
-              <th scope="col" className="text-left p-1.5 text-[13px] font-bold text-foreground w-16 min-w-[4rem] max-w-[4rem] border-r border-brand/20">Réf</th>
-              <th scope="col" className="text-left p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">Réf. réglementaire</th>
+              <th scope="col" className="text-left p-1.5 text-[13px] font-bold text-foreground w-24 min-w-[6rem] max-w-[9rem] border-r border-brand/20">Réf</th>
+              <th scope="col" className="text-left p-1.5 text-[13px] font-bold text-foreground w-40 min-w-[10rem] max-w-[14rem] border-r border-brand/20">Réf. réglementaire</th>
               <th scope="col" className="text-left p-1.5 text-[13px] font-bold text-foreground min-w-[10rem] max-w-[15rem] border-r border-brand/20">Question</th>
               <th scope="col" className="text-center p-1.5 text-[13px] font-bold text-foreground w-28 min-w-[7rem] max-w-[7rem] border-r border-brand/20">État</th>
               <th scope="col" className="text-center p-1.5 text-[13px] font-bold text-foreground w-32 min-w-[7rem] max-w-[9rem] border-r border-brand/20">Preuves</th>
@@ -1011,7 +1062,7 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
             </tr>
           </thead>
           <tbody>
-            {items.map((item, index) => (
+            {liste.map(({ item, index }) => (
               <ItemRow key={item.id} item={item} onUpdate={onUpdate}
                 onDelete={onDeleteItem ? () => onDeleteItem(item.id) : undefined}
                 onAdd={onAddItem ? () => onAddItem(index) : undefined}
@@ -1023,6 +1074,21 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
           </tbody>
         </table>
       </div>
+    );
+  };
+
+  const renderGroupe = (groupe: GroupeAffichageStructurel, cle: string) => (
+    <div key={cle} className="checklist-structural-group">
+      {groupe.entete && <EnteteStructurelleBar entete={groupe.entete} />}
+      {renderTable(groupe.items)}
+      {groupe.sousGroupes.map((sg, i) => renderGroupe(sg, `${cle}-${sg.entete?.item.id || i}`))}
+    </div>
+  );
+
+  return (
+    <div className="checklist-items-wrap">
+      {renderTable(arbre.items)}
+      {arbre.sousGroupes.map((g, i) => renderGroupe(g, `g-${g.entete?.item.id || i}`))}
       {!structureReadOnly && onAddItem && (
         <div className="px-2 py-1 border-t border-brand/20 bg-gray-50/60">
           <button type="button" onClick={() => onAddItem()}
@@ -1040,7 +1106,7 @@ function ItemsTableBody({ items, onUpdate, onDeleteItem, onAddItem, onSplitDomai
 function ElementSection({
   sd, ssdList, onUpdateItem, onMutateSd, onSplitDomaine, domaineId, domaines,
   modeSaisie, readOnly, structureReadOnly, collapsed, onToggle, onUploadPreuve, aerodromeId, domaineNom,
-  numerosChecklist,
+  numerosChecklist, enTetesStructurels,
 }: {
   sd: SousDomaine;
   ssdList: SousSousDomaine[];
@@ -1064,6 +1130,8 @@ function ElementSection({
   domaineNom?: string;
   /** Toutes les références déjà utilisées (unicité des nouvelles questions) */
   numerosChecklist?: Iterable<string>;
+  /** En-têtes structurels détectés (sous-domaines / sous-sous-domaines). */
+  enTetesStructurels?: Map<string, SousDomaineDetecte> | null;
 }) {
   const [addingSsd, setAddingSsd]   = useState(false);
   const [newSsdName, setNewSsdName] = useState('');
@@ -1143,6 +1211,7 @@ function ElementSection({
             onUploadPreuve={onUploadPreuve}
             aerodromeId={aerodromeId}
             domaineNom={domaineNom}
+            enTetesStructurels={enTetesStructurels}
           />
 
           {/* Sous-sous-domaines */}
@@ -1192,6 +1261,7 @@ function ElementSection({
                   onUploadPreuve={onUploadPreuve}
                   aerodromeId={aerodromeId}
                   domaineNom={domaineNom}
+                  enTetesStructurels={enTetesStructurels}
                 />
               </div>
             ) : null
@@ -1302,6 +1372,10 @@ export function ChecklistStandardTable({
   // Références déjà utilisées dans TOUTE la checklist : sert à garantir que
   // chaque nouvelle question reçoit une référence unique (jamais « 01 » répété).
   const numerosChecklist = useMemo(() => numerosUtilises(domaines as any), [domaines]);
+  // En-têtes structurels (domaine / sous-domaine / sous-sous-domaine) stockés
+  // comme items plats : masqués au niveau domaine, rendus en titres de section
+  // avant leur tableau aux niveaux inférieurs.
+  const enTetesStructurels = useMemo(() => detecterSousDomaines(domaines as any), [domaines]);
 
   const toggleDomaine     = (id: string) => setExpandedDomaines(p => {
     if (navigationParDomaine) return p.has(id) ? new Set<string>() : new Set([id]);
@@ -1470,6 +1544,7 @@ export function ChecklistStandardTable({
                     onUploadPreuve={onUploadPreuve}
                     aerodromeId={aerodromeId}
                     domaineNom={domaine.nom}
+                    enTetesStructurels={enTetesStructurels}
                   />
                 )}
 
@@ -1539,6 +1614,7 @@ export function ChecklistStandardTable({
                         aerodromeId={aerodromeId}
                         domaineNom={domaine.nom}
                         numerosChecklist={numerosChecklist}
+                        enTetesStructurels={enTetesStructurels}
                       />
                       {/* Ajouter une question — APRÈS le tableau du sous-domaine */}
                       {canEdit && (
