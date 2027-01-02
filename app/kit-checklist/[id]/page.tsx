@@ -15,7 +15,7 @@ import type { ResultatApplicationAudit } from '@/lib/services/checklistAuditServ
 import { fusionnerDomainesIA,
   domainesTouchesIA,
   domaineEstTouche } from '@/lib/checklistMerge'
-import { normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation'
+import { assurerReferencesUniques, normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation'
 import { regrouperHierarchieParDomaine } from '@/lib/checklistRegroupement'
 import { resumerDomainesChecklist } from '@/lib/checklistTemplatesOrganisation'
 import { SGSEvaluationContent } from '@/components/modules/surveillance/SGSEvaluation'
@@ -192,8 +192,11 @@ export default function KitChecklistEditorPage() {
   // Applique une mutation en historisant l'état précédent (Annuler)
   const setDomainesWithHistory = useCallback((updater: any[] | ((prev: any[]) => any[])) => {
     const prev = domainesRef.current
-    const next = typeof updater === 'function' ? (updater as (p: any[]) => any[])(prev) : updater
-    if (next === prev) return
+    const brut = typeof updater === 'function' ? (updater as (p: any[]) => any[])(prev) : updater
+    if (brut === prev) return
+    // Garantie globale du studio : les références restent uniques après
+    // n'importe quelle mutation (édition, ajout, split, fusion IA…).
+    const next = assurerReferencesUniques(brut).domaines
     if (!historyPausedRef.current) {
       pushHistory(prev)
     }
@@ -205,8 +208,9 @@ export default function KitChecklistEditorPage() {
   // doivent chaîner sur le dernier état, pas sur domainesRef (potentiellement périmé).
   const setDomainesSilent = useCallback((updater: any[] | ((prev: any[]) => any[])) => {
     setDomaines(prev => {
-      const next = typeof updater === 'function' ? (updater as (p: any[]) => any[])(prev) : updater
-      return next === prev ? prev : next
+      const brut = typeof updater === 'function' ? (updater as (p: any[]) => any[])(prev) : updater
+      if (brut === prev) return prev
+      return assurerReferencesUniques(brut).domaines
     })
   }, [])
 

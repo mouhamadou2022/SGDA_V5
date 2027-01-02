@@ -41,13 +41,13 @@ function echapperRegex(s: string): string {
 export function numerosUtilises(domaines: NoeudRef[] | null | undefined): string[] {
   const out: string[] = []
   const parcourir = (noeuds: NoeudRef[] | undefined) => {
-    for (const n of noeuds || []) {
-      for (const item of n.items || []) {
+    for (const n of Array.isArray(noeuds) ? noeuds : []) {
+      for (const item of Array.isArray(n?.items) ? n.items : []) {
         const ref = String(item?.numero ?? '').trim()
         if (ref) out.push(ref)
       }
-      parcourir(n.sousDomaines)
-      parcourir(n.sousSousDomaines)
+      parcourir(n?.sousDomaines)
+      parcourir(n?.sousSousDomaines)
     }
   }
   parcourir(domaines || [])
@@ -59,7 +59,7 @@ export function numerosUtilises(domaines: NoeudRef[] | null | undefined): string
  * sinon du nom de la section (« OPS — Procédures opérationnelles » → « OPS »).
  */
 export function prefixeDepuisItems(items: any[] | null | undefined): string {
-  for (const item of items || []) {
+  for (const item of Array.isArray(items) ? items : []) {
     const d = referenceDecoupee(item?.numero)
     if (d) return d.prefixe
   }
@@ -116,47 +116,68 @@ export function assurerReferencesUniques<T extends NoeudRef>(
   domaines: T[] | null | undefined,
 ): ResultatUnicite<T> {
   const source = Array.isArray(domaines) ? domaines : []
+  // Rien à faire : on renvoie la même référence (pas de clone ni de rendu inutile).
+  if (!aDesReferencesNonUniques(source)) {
+    return { domaines: source as T[], renommes: 0 }
+  }
   const tous = new Set(numerosUtilises(source))
   const attribues = new Set<string>()
+  // État de numérotation par préfixe (ex. « QSC » ou « SOP4.1.1. ») : max
+  // atteint et largeur (zéros à gauche). On renumérote dans le schéma de la
+  // référence d'origine, pas dans celui de la première section rencontrée.
+  const etatParPrefixe = new Map<string, { max: number; largeur: number }>()
+  for (const ref of tous) {
+    const d = referenceDecoupee(ref)
+    if (!d) continue
+    const etat = etatParPrefixe.get(d.prefixe) || { max: 0, largeur: 2 }
+    if (d.numero > etat.max) etat.max = d.numero
+    if (d.largeur > etat.largeur) etat.largeur = d.largeur
+    etatParPrefixe.set(d.prefixe, etat)
+  }
   let renommes = 0
 
-  const traiterSection = (items: any[], nomSection: string | undefined): any[] => {
-    const prefixe = prefixeDepuisItems(items) || prefixeDepuisNom(nomSection)
-    let max = 0
-    let largeur = 2
-    for (const item of items) {
-      const d = referenceDecoupee(item?.numero)
-      if (!d || d.prefixe !== prefixe) continue
-      if (d.numero > max) max = d.numero
-      if (d.largeur > largeur) largeur = d.largeur
+  const prochaine = (prefixe: string): string => {
+    const etat = etatParPrefixe.get(prefixe) || { max: 0, largeur: 2 }
+    let suivant = etat.max + 1
+    let candidat = `${prefixe}${String(suivant).padStart(etat.largeur, '0')}`
+    while (tous.has(candidat) || attribues.has(candidat)) {
+      suivant++
+      candidat = `${prefixe}${String(suivant).padStart(etat.largeur, '0')}`
     }
+    etatParPrefixe.set(prefixe, { max: suivant, largeur: etat.largeur })
+    attribues.add(candidat)
+    return candidat
+  }
 
-    return (items || []).map(item => {
+  const traiterSection = (items: any, nomSection: string | undefined): any => {
+    if (items === undefined || items === null) return []
+    if (!Array.isArray(items)) return items
+    const prefixeSection = prefixeDepuisItems(items) || prefixeDepuisNom(nomSection)
+    return items.map(item => {
       const ref = String(item?.numero ?? '').trim()
       if (ref && !attribues.has(ref)) {
         attribues.add(ref)
         return item
       }
-      let suivant = max + 1
-      let candidat = `${prefixe}${String(suivant).padStart(largeur, '0')}`
-      while (tous.has(candidat) || attribues.has(candidat)) {
-        suivant++
-        candidat = `${prefixe}${String(suivant).padStart(largeur, '0')}`
-      }
-      max = suivant
-      attribues.add(candidat)
+      // Un doublon conserve le schéma de sa propre référence (ex. SOP4.1.1.03
+      // reste dans SOP4.1.1.), une référence vide suit le préfixe de sa section.
+      const propre = referenceDecoupee(ref)
+      const prefixe = propre?.prefixe ?? prefixeSection
+      const candidat = prochaine(prefixe)
       renommes++
       return { ...item, numero: candidat }
     })
   }
 
-  const traiterNoeuds = (noeuds: NoeudRef[] | undefined): any[] =>
-    (noeuds || []).map(noeud => ({
+  const traiterNoeuds = (noeuds: NoeudRef[] | undefined): any => {
+    if (!Array.isArray(noeuds)) return noeuds
+    return noeuds.map(noeud => ({
       ...noeud,
-      items: traiterSection(noeud.items || [], noeud.nom),
-      sousDomaines: traiterNoeuds(noeud.sousDomaines),
-      sousSousDomaines: traiterNoeuds(noeud.sousSousDomaines),
+      items: traiterSection(noeud?.items, noeud?.nom),
+      sousDomaines: traiterNoeuds(noeud?.sousDomaines),
+      sousSousDomaines: traiterNoeuds(noeud?.sousSousDomaines),
     }))
+  }
 
   return { domaines: traiterNoeuds(source) as T[], renommes }
 }
@@ -220,7 +241,9 @@ export function normaliserQuestionsEtReferences<T extends NoeudRef>(
   const source = Array.isArray(domaines) ? domaines : []
   let questionsNettoyees = 0
 
-  const traiterSection = (items: any[]): any[] => {
+  const traiterSection = (items: any): any => {
+    if (items === undefined || items === null) return []
+    if (!Array.isArray(items)) return items
     const extraits = items.map(item => extraireNumeroQuestion(item?.point_verification ?? item?.description))
     const compteRefs = new Map<string, number>()
     for (const item of items) {
@@ -256,13 +279,15 @@ export function normaliserQuestionsEtReferences<T extends NoeudRef>(
     })
   }
 
-  const traiterNoeuds = (noeuds: NoeudRef[] | undefined): any[] =>
-    (noeuds || []).map(noeud => ({
+  const traiterNoeuds = (noeuds: NoeudRef[] | undefined): any => {
+    if (!Array.isArray(noeuds)) return noeuds
+    return noeuds.map(noeud => ({
       ...noeud,
-      items: traiterSection(noeud.items || []),
-      sousDomaines: traiterNoeuds(noeud.sousDomaines),
-      sousSousDomaines: traiterNoeuds(noeud.sousSousDomaines),
+      items: traiterSection(noeud?.items),
+      sousDomaines: traiterNoeuds(noeud?.sousDomaines),
+      sousSousDomaines: traiterNoeuds(noeud?.sousSousDomaines),
     }))
+  }
 
   const nettoyes = traiterNoeuds(source)
   const resultat = assurerReferencesUniques(nettoyes as T[])
@@ -274,14 +299,14 @@ export function aDesReferencesNonUniques(domaines: NoeudRef[] | null | undefined
   const vus = new Set<string>()
   let anomalie = false
   const parcourir = (noeuds: NoeudRef[] | undefined) => {
-    for (const n of noeuds || []) {
-      for (const item of n.items || []) {
+    for (const n of Array.isArray(noeuds) ? noeuds : []) {
+      for (const item of Array.isArray(n?.items) ? n.items : []) {
         const ref = String(item?.numero ?? '').trim()
         if (!ref || vus.has(ref)) anomalie = true
         else vus.add(ref)
       }
-      parcourir(n.sousDomaines)
-      parcourir(n.sousSousDomaines)
+      parcourir(n?.sousDomaines)
+      parcourir(n?.sousSousDomaines)
     }
   }
   parcourir(domaines || [])

@@ -14,6 +14,7 @@ import type { TypeChecklist } from '@/lib/domaines';
 import { qualiteCompte, estItemTermine } from '@/lib/domaines';
 import { ArrowLeft, Wifi, WifiOff, ClipboardList, AlertTriangle, CheckCircle2, LayoutGrid, FileText, Shield, Users, Keyboard, PenLine, Type } from 'lucide-react';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
+import { assurerReferencesUniques } from '@/lib/checklistNumerotation';
 import { calculerCiblageSgs, codeSgsPourMission } from '@/lib/sgs/ciblage';
 import { useSeuilsSgs } from '@/lib/sgs/useSeuilsSgs';
 import { isSGSApplicable } from '@/lib/risque';
@@ -472,6 +473,9 @@ export default function ChecklistPage() {
       vus.add(k)
     }
 
+    // Références uniques sur la hiérarchie fusionnée (vue + domaines masqués).
+    const uniques = assurerReferencesUniques(fusionnes).domaines;
+
     // Flatten all items from hierarchy into checklistItems
     const flatItems: any[] = [];
     const walk = (d: DomaineChecklist) => {
@@ -483,7 +487,7 @@ export default function ChecklistPage() {
         );
       });
     };
-    fusionnes.forEach(d => walk(d));
+    uniques.forEach(d => walk(d));
     // Même précaution pour la liste plate : conserver les items persistés
     // qui ne sont pas dans la vue (domaines délégués masqués).
     const itemsExistants = store.checklistItems?.[surveillanceId] || []
@@ -493,10 +497,10 @@ export default function ChecklistPage() {
       ...itemsExistants.map(i => parId.get(i.id) ?? i),
       ...flatItems.filter(i => !itemsVus.has(i.id)),
     ]
-    setChecklistHierarchy(surveillanceId, fusionnes as any);
+    setChecklistHierarchy(surveillanceId, uniques as any);
     setChecklistItems(surveillanceId, fusionnesFlat as any);
     // Progression recalculée sur la hiérarchie FUSIONNÉE (une seule écriture).
-    const items = fusionnes.flatMap(d => [
+    const items = uniques.flatMap(d => [
       ...(d.items || []),
       ...(d.sousDomaines || []).flatMap(sd => [
         ...(sd.items || []),
@@ -506,7 +510,7 @@ export default function ChecklistPage() {
     const termines = items.filter(i =>
       estItemTermine(i, store.inspecteurs || [], store.utilisateurs || [])).length
     const progression = items.length > 0 ? Math.round((termines / items.length) * 100) : 0
-    updateSurveillance(surveillanceId, { checklist_hierarchy: fusionnes as any, progression });
+    updateSurveillance(surveillanceId, { checklist_hierarchy: uniques as any, progression });
   }, [surveillanceId, setChecklistHierarchy, setChecklistItems, updateSurveillance]);
 
   // Sauvegarde dédiée « suivi des écarts » — ne touche PAS checklist_hierarchy

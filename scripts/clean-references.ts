@@ -57,12 +57,15 @@ async function ecrire(table: string, id: string, patch: Record<string, unknown>)
 }
 
 async function main() {
-  const [templates, plannings] = await Promise.all([
+  const [templates, plannings, surveillances] = await Promise.all([
     lire('checklist_templates', 'id,code,hierarchie'),
     lire('plannings', 'id,statut,checklist_hierarchy'),
+    lire('surveillances', 'id,statut,type,checklist_hierarchy'),
   ])
 
-  const sauvegarde: any[] = []
+  // On collecte d'abord toutes les modifications, on écrit la sauvegarde JSON
+  // AVANT toute écriture en base, puis on applique.
+  const modifications: Array<{ table: string; id: string; colonne: string; label: string; valeur: any; apres: any }> = []
   const bilan: string[] = []
   let totalQuestions = 0
   let totalRenommes = 0
@@ -94,17 +97,28 @@ async function main() {
       })
       montrer(arbre, domaines)
     }
-    sauvegarde.push({ table, id, colonne, valeur: arbre })
-    if (APPLIQUER) await ecrire(table, id, { [colonne]: domaines })
+    modifications.push({ table, id, colonne, label, valeur: arbre, apres: domaines })
   }
 
   for (const t of templates) await traiter('checklist_templates', t.id, `template ${t.code || t.id}`, t.hierarchie, 'hierarchie')
   for (const p of plannings) await traiter('plannings', p.id, `planning ${p.id} (${p.statut || '?'})`, p.checklist_hierarchy, 'checklist_hierarchy')
+  for (const s of surveillances) {
+    await traiter(
+      'surveillances',
+      s.id,
+      `surveillance ${s.id} (${s.statut || '?'}${s.type ? ', ' + s.type : ''})`,
+      s.checklist_hierarchy,
+      'checklist_hierarchy',
+    )
+  }
 
   const dossier = join(RACINE, '..', 'AppData', 'Local', 'Temp', 'opencode')
   try { mkdirSync(dossier, { recursive: true }) } catch { /* ignore */ }
   const fichier = join(dossier, `sauvegarde-references-${Date.now()}.json`)
-  writeFileSync(fichier, JSON.stringify(sauvegarde, null, 1), 'utf8')
+  writeFileSync(fichier, JSON.stringify(modifications, null, 1), 'utf8')
+  if (APPLIQUER) {
+    for (const m of modifications) await ecrire(m.table, m.id, { [m.colonne]: m.apres })
+  }
 
   console.log(bilan.join('\n') || 'Aucune référence à corriger.')
   console.log(`\n${lignesTouchees} ligne(s), ${totalQuestions} question(s), ${totalRenommes} référence(s).`)

@@ -132,6 +132,43 @@ describe('assurerReferencesUniques', () => {
     expect(aDesReferencesNonUniques([{ id: 'd', nom: 'OPS', items: [item('')] }])).toBe(true)
     expect(aDesReferencesNonUniques([{ id: 'd', nom: 'OPS', items: [item('A1'), item('A2')] }])).toBe(false)
   })
+
+  test('auto-ajuste une Réf saisie en doublon dans le schéma de sa sous-section', () => {
+    const domaines = [{
+      id: 'dom-cop',
+      nom: 'COP',
+      items: [
+        item('SOP4', { id: 'h0', enTeteStructurel: true, point_verification: 'Évaluation de la compétence' }),
+        item('SOP4.1', { id: 'h1', enTeteStructurel: true, point_verification: 'Métiers techniques' }),
+        item('SOP4.1.1', { id: 'h2', enTeteStructurel: true, point_verification: 'Études et travaux' }),
+        item('SOP4.1.1.01', { id: 'a', prefilled: true, confiance: 72, point_verification: 'Première question ?' }),
+        item('SOP4.1.1.01', { id: 'b', point_verification: 'Deuxième question ?' }),
+        item('SOP4.1.1.02', { id: 'c', point_verification: 'Troisième question ?' }),
+      ],
+    }]
+    const { domaines: out, renommes } = assurerReferencesUniques(domaines)
+
+    expect(renommes).toBe(1)
+    expect(out[0].items.map(i => i.id)).toEqual(['h0', 'h1', 'h2', 'a', 'b', 'c'])
+    expect(out[0].items.map(i => i.numero)).toEqual([
+      'SOP4', 'SOP4.1', 'SOP4.1.1', 'SOP4.1.1.01', 'SOP4.1.1.03', 'SOP4.1.1.02',
+    ])
+    // En-têtes structurels et métadonnées des items (historique, IA) préservés.
+    expect(out[0].items[2]).toMatchObject({ id: 'h2', enTeteStructurel: true })
+    expect(out[0].items[3]).toMatchObject({ id: 'a', prefilled: true, confiance: 72 })
+    expect(aDesReferencesNonUniques(out)).toBe(false)
+  })
+
+  test('évite toute collision avec les autres sections (max global du préfixe)', () => {
+    const domaines = [
+      { id: 'd1', nom: 'OPS', items: [item('QSC01', { id: 'a' }), item('QSC01', { id: 'b' })] },
+      { id: 'd2', nom: 'OPS', items: [item('QSC03', { id: 'c' })] },
+    ]
+    const { domaines: out } = assurerReferencesUniques(domaines)
+    const refs = numerosUtilises(out)
+    expect(refs).toEqual(['QSC01', 'QSC04', 'QSC03'])
+    expect(new Set(refs).size).toBe(refs.length)
+  })
 })
 
 describe('extraireNumeroQuestion', () => {

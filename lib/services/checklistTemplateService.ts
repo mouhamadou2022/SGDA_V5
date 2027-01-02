@@ -4,6 +4,7 @@ import { useAppStore } from '@/lib/store'
 import { supabase } from '@/lib/supabase'
 import { aiClient } from '@/lib/ia/aiClient'
 import type { ChecklistTemplate, DomaineChecklist, ChecklistTemplateType, ChecklistTemplateCategorie, ChecklistTemplateRegime, ChecklistTemplateSousTypeEntite, ChecklistTemplateNature } from '@/lib/store'
+import { assurerReferencesUniques } from '@/lib/checklistNumerotation'
 
 export interface TemplateImportMeta {
   nature?: ChecklistTemplateNature
@@ -91,7 +92,8 @@ export async function saveTemplateToSupabase(
       regime: meta?.regime,
       nature: meta?.nature || 'checklist',
       etat: meta?.etat || 'brouillon',
-      hierarchie,
+      // Verrou avant écriture : références uniques dans le template.
+      hierarchie: assurerReferencesUniques(hierarchie).domaines,
       actif: meta?.actif !== false,
       created_by: createdBy,
       updated_by: createdBy,
@@ -148,7 +150,7 @@ export async function importTemplateToSupabase(
       regime: meta?.regime,
       nature: meta?.nature || 'checklist',
       etat: meta?.etat || 'brouillon',
-      hierarchie,
+      hierarchie: assurerReferencesUniques(hierarchie).domaines,
       actif: meta?.actif !== false,
       created_by: createdBy,
       updated_by: createdBy,

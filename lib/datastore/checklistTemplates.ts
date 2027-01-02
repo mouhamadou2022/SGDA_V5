@@ -4,6 +4,7 @@
 import { supabase } from '../supabase';
 import type { ChecklistTemplate, DomaineChecklist } from '../store';
 import { DatastoreResult } from './_shared';
+import { assurerReferencesUniques } from '../checklistNumerotation';
 
 // ─────────────────────────────────────────────────────────────
 // CHECKLIST TEMPLATES
@@ -34,9 +35,13 @@ export async function createChecklistTemplate(payload: Partial<ChecklistTemplate
   const now = new Date().toISOString()
   // Champ technique du verrou optimiste — jamais persisté.
   const { attenduUpdatedAt, ...brut } = payload as Record<string, unknown> & { attenduUpdatedAt?: string }
+  // Références de questions uniques avant toute écriture en base.
+  const brutNormalise = Array.isArray(brut.hierarchie)
+    ? { ...brut, hierarchie: assurerReferencesUniques(brut.hierarchie as any).domaines }
+    : brut
   // Ne jamais écrire d'undefined (PostgREST les convertirait en NULL).
   const clean: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(brut)) {
+  for (const [k, v] of Object.entries(brutNormalise)) {
     if (v !== undefined) clean[k] = v
   }
   // Upsert : si un template actif existe déjà pour (type, code), on met à jour
@@ -110,9 +115,10 @@ export async function importChecklistTemplate(
       .update({ actif: false, etat: 'archive', updated_at: now, updated_by: payload.updated_by })
       .eq('id', active.id)
   }
+  const hierarchie = assurerReferencesUniques(payload.hierarchie).domaines
   const { data, error } = await supabase
     .from('checklist_templates')
-    .insert({ ...payload, created_at: now, updated_at: now })
+    .insert({ ...payload, hierarchie, created_at: now, updated_at: now })
     .select()
     .single()
   return { data: data as ChecklistTemplate | null, error: error?.message ?? null, existing: active || null }
@@ -157,9 +163,15 @@ export async function updateChecklistTemplate(
       conflit,
     }
   }
+  const contenu = Array.isArray((payload as Record<string, unknown>).hierarchie)
+    ? {
+        ...payload,
+        hierarchie: assurerReferencesUniques((payload as Record<string, unknown>).hierarchie as any).domaines,
+      }
+    : payload
   const { data, error } = await supabase
     .from('checklist_templates')
-    .update({ ...payload, updated_at: new Date().toISOString() })
+    .update({ ...contenu, updated_at: new Date().toISOString() })
     .eq('id', id)
     .select()
     .single()

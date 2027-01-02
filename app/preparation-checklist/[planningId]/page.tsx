@@ -69,7 +69,7 @@ import { useSeuilsSgs } from '@/lib/sgs/useSeuilsSgs';
 import { ChatIALateral } from '@/components/checklist-editor/ChatIALateral';
 import { ModuleSkeleton } from '@/components/ui/skeleton';
 import { fusionnerDomainesIA } from '@/lib/checklistMerge';
-import { normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation';
+import { assurerReferencesUniques, normaliserQuestionsEtReferences } from '@/lib/checklistNumerotation';
 import { checklistAgent } from '@/lib/ia/agents/checklistAgent';
 import { clavierActivation } from '@/lib/a11y';
 
@@ -1279,7 +1279,11 @@ export default function PreparationChecklistPage() {
 
   // ── Save helper ────────────────────────────────────────────
   const saveAll = useCallback(async (data: typeof dataRef.current) => {
-    const { standardDomaines: sd, pacItems: pi, suiviItems: si, sgsEvaluation: sgsEval } = data;
+    const { standardDomaines: sdBrut, pacItems: pi, suiviItems: si, sgsEvaluation: sgsEval } = data;
+    // Dernier verrou avant écriture : références toujours uniques.
+    const sd = checklistType === 'standard' || isMixte
+      ? assurerReferencesUniques(sdBrut).domaines
+      : sdBrut;
 
     if (checklistType === 'standard' || isMixte) {
       const key = `preparation-${planningId}-standard`;
@@ -2013,7 +2017,7 @@ export default function PreparationChecklistPage() {
         {activeContent === 'standard' && (
           <StandardContent
                     domaines={filteredDomaines}
-            onChangeDomaines={(d) => { if (isExecutee) return; setStandardDomaines(d); setHasChanges(true); }}
+            onChangeDomaines={(d) => { if (isExecutee) return; setStandardDomaines(assurerReferencesUniques(d).domaines); setHasChanges(true); }}
             sgsEvaluation={sgsEvaluation}
             onSaveSGS={(e) => { if (isExecutee) return; setSgsEvaluation(e); setHasChanges(true); }}
             planningId={planningId}

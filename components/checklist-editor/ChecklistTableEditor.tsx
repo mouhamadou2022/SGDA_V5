@@ -4,6 +4,7 @@ import React, { useCallback } from 'react';
 import { ChecklistStandardTable, DomainePicker } from '@/components/modules/checklist/ChecklistStandardTable';
 import type { NouveauDomaineInfo } from '@/components/modules/checklist/ChecklistStandardTable';
 import { DomaineChecklist, ChecklistItem, ResultatChecklist } from '@/types/checklist'
+import { assurerReferencesUniques } from '@/lib/checklistNumerotation'
 
 export type { ResultatChecklist, ModeSaisie, ChecklistItem } from '@/types/checklist';
 export type { SousSousDomaine as EditorSousSousDomaine, SousDomaine as EditorSousDomaine } from '@/types/checklist';
@@ -44,11 +45,14 @@ function updateItemInDomaines(domaines: DomaineChecklist[], updated: ChecklistIt
 
 export function ChecklistTableEditor({ domaines, onChange, readOnly = false, onAddDomaine, navigationParDomaine = false }: ChecklistTableEditorProps) {
   const handleUpdateItem = useCallback((updated: ChecklistItem) => {
-    onChange(updateItemInDomaines(domaines as DomaineChecklist[], updated))
+    const next = updateItemInDomaines(domaines as DomaineChecklist[], updated)
+    // Toute édition (dont la colonne « Réf ») laisse la checklist avec des
+    // références uniques : une saisie en doublon est renumérotée aussitôt.
+    onChange(assurerReferencesUniques(next).domaines)
   }, [domaines, onChange])
 
   const handleUpdateDomaines = useCallback((d: DomaineChecklist[]) => {
-    onChange(d)
+    onChange(assurerReferencesUniques(d).domaines)
   }, [onChange])
 
   return (

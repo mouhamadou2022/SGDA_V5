@@ -51,6 +51,7 @@ import { kitDocAgent } from '@/lib/ia/agents/kitDocAgent';
 import { filtresTemplatesParType } from '@/lib/planning-lancement';
 import { inspecteurVirtuel } from '@/lib/ia/agents/inspecteurVirtuelAgent';
 import { recordTextModification, type TextModification } from '@/lib/checklistMemory';
+import { assurerReferencesUniques } from '@/lib/checklistNumerotation';
 import { uploadPreuveFile } from '@/lib/preuves';
 import { estChecklistSignee } from '@/lib/workflow/signaturesChecklists';
 import { buildSGSTemplateFromMaster } from '@/lib/services/checklistParser';
@@ -377,6 +378,8 @@ export function SurveillanceChecklistStandard({
         hierarchy = hierarchy.filter(d => !excludeUpper.some(e => (d.nom || d.id || '').toUpperCase().includes(e)));
       }
       mergeItemsIntoHierarchy(hierarchy, flatItems);
+      // Références toujours uniques, y compris pour d'anciennes données.
+      hierarchy = assurerReferencesUniques(hierarchy).domaines;
       // Filtrer par délégation (store) pour les inspecteurs (pas le chef)
       const storeDel = useAppStore.getState()
       const delegs = storeDel.getDelegationsBySurveillance(surveillanceId)
@@ -419,7 +422,7 @@ export function SurveillanceChecklistStandard({
         hierarchy = hierarchy.filter(d => !excludeUpper.some(e => (d.nom || d.id || '').toUpperCase().includes(e)));
       }
       mergeItemsIntoHierarchy(hierarchy, flatItems);
-      setDomaines(hierarchy);
+      setDomaines(assurerReferencesUniques(hierarchy).domaines);
       let count = 0;
       const countItems = (d: any) => {
         count += (d.items || []).filter((i: ChecklistItem) => i.prefilled).length;
@@ -517,7 +520,7 @@ export function SurveillanceChecklistStandard({
         let count = 0;
         const walk = (d: any) => { count += (d.items || []).filter((i: any) => i.prefilled).length; (d.sousDomaines || []).forEach(walk); (d.sousSousDomaines || []).forEach(walk); };
         generated.forEach(d => walk(d));
-        setDomaines(generated);
+        setDomaines(assurerReferencesUniques(generated).domaines);
         setIaPrefilledCount(count);
       } catch (err) {
         console.error('[SurveillanceChecklistStandard] Erreur génération IA checklist:', err);
@@ -878,7 +881,7 @@ export function SurveillanceChecklistStandard({
     // aucun setState/store dedans). Les effets (historique, corrections,
     // monitoring) partent APRÈS, avec le contexte capturé ici.
     let ctx: {
-      oldItem: ChecklistItem | undefined; dNom: string; sdNom: string; ssdNom: string;
+      oldItem: ChecklistItem | undefined; dNom: string; sdNom: string; ssdNom: string; numeroFinal?: string;
     } = { oldItem: undefined, dNom: '', sdNom: '', ssdNom: '' };
     setDomaines(prev => {
       // Find old item & context for history tracking
@@ -910,7 +913,7 @@ export function SurveillanceChecklistStandard({
         : (user?.id || updated.modified_by || '');
       const stamped: ChecklistItem = { ...updated, modified_by: auteurResultat, last_modified: new Date().toISOString() };
       const replaceItem = (items: ChecklistItem[]) => items.map(i => i.id === updated.id ? stamped : i);
-      return prev.map(d => ({
+      const next = assurerReferencesUniques(prev.map(d => ({
         ...d,
         items: replaceItem(d.items || []),
         sousDomaines: d.sousDomaines.map(sd => ({
@@ -921,15 +924,29 @@ export function SurveillanceChecklistStandard({
             items: replaceItem(ssd.items || []),
           })),
         })),
-      }));
+      }))).domaines;
+      // Référence réellement retenue après auto-ajustement (doublon renuméroté).
+      let numeroFinal: string | undefined;
+      for (const d of next as DomaineChecklist[]) {
+        for (const it of d.items || []) if (it.id === updated.id) numeroFinal = it.numero;
+        for (const sd of d.sousDomaines || []) {
+          for (const it of sd.items || []) if (it.id === updated.id) numeroFinal = it.numero;
+          for (const ssd of sd.sousSousDomaines || []) {
+            for (const it of ssd.items || []) if (it.id === updated.id) numeroFinal = it.numero;
+          }
+        }
+      }
+      ctx = { ...ctx, numeroFinal };
+      return next;
     });
 
     // Effets hors updater (store + monitoring) : rien pendant le rendu.
-    const { oldItem, dNom, sdNom, ssdNom } = ctx;
+    const { oldItem, dNom, sdNom, ssdNom, numeroFinal } = ctx;
+    const saved = numeroFinal !== undefined ? { ...updated, numero: numeroFinal } : updated;
     if (oldItem && (oldItem.resultat !== updated.resultat || oldItem.observation !== updated.observation)) {
       upsertItemHistory(aerodromeId, surveillance.type, dNom, sdNom, ssdNom, {
-        id: updated.id, numero: updated.numero || '', point_verification: updated.point_verification || '',
-        resultat: updated.resultat, observation: updated.observation, fichiers: updated.fichiers,
+        id: saved.id, numero: saved.numero || '', point_verification: saved.point_verification || '',
+        resultat: saved.resultat, observation: saved.observation, fichiers: saved.fichiers,
       }, surveillanceId);
       if (oldItem.prediction && oldItem.prediction !== 'NV' && oldItem.prediction !== updated.resultat) {
         recordCorrection(aerodromeId, surveillance.type, dNom, sdNom, ssdNom, updated.id, oldItem.prediction, updated.resultat ?? '', updated.observation);
@@ -956,12 +973,17 @@ export function SurveillanceChecklistStandard({
         const nouveau = updated[key] || '';
         if (ancien !== nouveau) {
           recordTextModification(aerodromeId, surveillance.type, dNom, sdNom, ssdNom,
-            { id: updated.id, numero: updated.numero || '', point_verification: updated.point_verification || '' },
+            { id: saved.id, numero: saved.numero || '', point_verification: saved.point_verification || '' },
             field, ancien, nouveau, surveillanceId);
         }
       }
     }
   }, [aerodromeId, surveillance.type, surveillanceId, upsertItemHistory, recordCorrection, user?.id]);
+
+  // Ajout / suppression / split / édition structurelle : références uniques.
+  const handleUpdateDomaines = useCallback((d: DomaineChecklist[]) => {
+    setDomaines(assurerReferencesUniques(d).domaines);
+  }, []);
 
   const handleSaveSGSEvaluation = (evaluation: EvaluationSGS) => {
     setSgsEvaluation(evaluation);
@@ -1389,7 +1411,7 @@ export function SurveillanceChecklistStandard({
       <ChecklistStandardTable
         domaines={domaines}
         onUpdateItem={updateItem}
-        onUpdateDomaines={actualReadOnly ? undefined : setDomaines}
+        onUpdateDomaines={actualReadOnly ? undefined : handleUpdateDomaines}
         modeSaisie={modeSaisie}
         readOnly={actualReadOnly}
         structureReadOnly={structureReadOnly}
